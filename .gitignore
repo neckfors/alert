@@ -1,0 +1,12 @@
+*.iml
+.gradle
+.idea
+build
+/captures
+.kotlin
+local.properties
+*.apk
+*.jks
+PLAN.md
+CLAUDE.md
+NOTES.md

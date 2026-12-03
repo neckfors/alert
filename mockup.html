@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Store Alert mockup</title>
+<style>
+  body{margin:0;padding:24px;background:#e8e8ec;font-family:Roboto,Segoe UI,sans-serif;color:#17181c;display:flex;flex-direction:column;align-items:center;gap:8px}
+  h2{font-size:15px;margin:24px 0 4px;max-width:320px;text-align:center}
+  .p{width:300px;height:600px;border:8px solid #111;border-radius:34px;background:#fff;box-sizing:content-box;padding:24px 20px;display:flex;flex-direction:column;gap:14px;text-align:center}
+  .p .in{height:100%;display:flex;flex-direction:column;gap:14px}
+  .title{font-size:20px;font-weight:600}
+  .sub{color:#666;font-size:14px}
+  .b{border-radius:16px;padding:18px;font-size:18px;font-weight:600;border:2px solid #c9cad1}
+  .red{background:#c62828;border-color:#c62828;color:#fff}
+  .green{background:#2e7d32;border-color:#2e7d32;color:#fff}
+  .big{font-size:96px;font-weight:700;line-height:1}
+  .push{margin-top:auto}
+  .grow{flex:1;display:flex;flex-direction:column;justify-content:center;gap:16px}
+  .row{display:flex;justify-content:space-between;align-items:center;text-align:left;border-bottom:1px solid #e3e3e8;padding:10px 0;font-size:14px}
+  .ok{color:#2e7d32;font-weight:600}
+  .fix{color:#c62828;font-weight:600}
+  .dark{background:#16171b;color:#fff}
+  .dark .sub{color:#aaa}
+  .alarm{background:#b71c1c;color:#fff}
+  .alarm .sub{color:#ffd9d9}
+  .white{background:#fff;color:#b71c1c;border-color:#fff}
+  .ghost{border-color:#fff}
+</style>
+</head>
+<body>
+
+<h2>1. First start (both phones)</h2>
+<div class="p"><div class="in">
+  <div class="title">Store Alert</div>
+  <div class="sub">Who uses this phone?</div>
+  <div class="grow">
+    <div class="b red">I send alerts<br><small>(in the store)</small></div>
+    <div class="b">I receive alerts</div>
+  </div>
+  <div class="sub">Other phone's number</div>
+  <div class="b">070 000 00 00</div>
+</div></div>
+
+<h2>2. Her phone: opens by double press, also when locked</h2>
+<div class="p dark"><div class="in">
+  <div class="sub">Sending "Come by when you can" in</div>
+  <div class="grow"><div class="big">3</div></div>
+  <div class="b red">COME NOW<br><small>sends immediately</small></div>
+  <div class="b">Cancel</div>
+</div></div>
+
+<h2>3. Her phone: after sending</h2>
+<div class="p dark"><div class="in">
+  <div class="grow">
+    <div class="title">Sent 14:32</div>
+    <div class="sub">Waiting for answer...</div>
+    <div class="b green">On the way<br><small>answered 14:32</small></div>
+    <div class="sub">(green box appears when you answer, with a vibration)</div>
+  </div>
+  <div class="b red">COME NOW</div>
+  <div class="b">False alarm</div>
+</div></div>
+
+<h2>4. Your phone: alarm, over lock screen, loud even when muted</h2>
+<div class="p alarm"><div class="in">
+  <div class="grow">
+    <div class="title">ALERT FROM THE STORE</div>
+    <div class="big" style="font-size:52px">COME NOW</div>
+    <div class="sub">14:32</div>
+  </div>
+  <div class="b white">I'm coming</div>
+  <div class="b ghost">Call her</div>
+  <div class="sub">The milder alert looks the same in orange, with a softer repeating sound.</div>
+</div></div>
+
+<h2>5. Main screen and setup check (rows depend on role)</h2>
+<div class="p"><div class="in">
+  <div class="title">Receiving alerts</div>
+  <div class="sub">From 070 000 00 00</div>
+  <div>
+    <div class="row">Read and send SMS<span class="ok">OK</span></div>
+    <div class="row">Show over lock screen<span class="ok">OK</span></div>
+    <div class="row">Override Do Not Disturb<span class="fix">Fix</span></div>
+    <div class="row">Battery: unrestricted<span class="ok">OK</span></div>
+  </div>
+  <div class="sub">Last alert: yesterday 16:05</div>
+  <div class="b push">Test alarm</div>
+  <div class="sub">Settings · version 1.0</div>
+</div></div>
+
+</body>
+</html>
