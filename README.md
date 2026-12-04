@@ -8,6 +8,10 @@ you enter your code (or at once, if you choose that under Quick triggers), and t
 Entering any other code looks like a normal cancel but tells the others you need help.
 Use the **Alert settings** icon to open without sending.
 
+On a locked Samsung phone, a side button double press asks for the unlock code before it opens Alert.
+The app cannot change that. To send without unlocking, turn on **Lock screen button** under Quick
+triggers.
+
 > **No guarantee.** This app may fail or contain errors. Texts can be delayed or lost, and the phone
 > can stop the app. Do not rely on it for your safety. In an emergency, call 112 or your local number.
 

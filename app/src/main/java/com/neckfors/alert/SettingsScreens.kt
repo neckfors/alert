@@ -93,8 +93,8 @@ fun TriggersScreen(a: MainActivity) = SubPage(a, t("Quick triggers", "Snabbstart
     Line(
         t("Samsung side button", "Samsungs sidoknapp"),
         t(
-            "Phone settings › Advanced features › Side button › Double press › Open app › Alert.",
-            "Telefonens inställningar › Avancerade funktioner › Sidoknapp › Dubbeltryck › Öppna app › Alert.",
+            "Phone settings › Advanced features › Side button › Double press › Open app › Alert. If the phone is locked, Samsung asks you to unlock it first.",
+            "Telefonens inställningar › Avancerade funktioner › Sidoknapp › Dubbeltryck › Öppna app › Alert. Är telefonen låst vill Samsung att du låser upp först.",
         ),
     )
     Toggle(t("Lock screen button", "Knapp på låsskärmen"), p.lockButton, t("A notification that sends without unlocking", "En avisering som larmar utan upplåsning")) {

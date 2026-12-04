@@ -87,7 +87,8 @@ that it cannot be seen on the sender's screen.
 - An installer's "Open" button counts as tapping the Alert icon: once set up, it sends.
 - A freshly installed or force-stopped app receives nothing until it has been opened once.
 - Some phone makers stop background apps; set battery use to unrestricted.
-- The Samsung side button over a locked screen is not confirmed.
+- The Samsung side button does not work over a locked screen: One UI asks for the unlock code before
+  it starts the app (seen on a Galaxy S22), and the app cannot change that.
 
 ## Testing status
 
