@@ -81,6 +81,7 @@ that it cannot be seen on the sender's screen.
 - The "I'm OK now." text is visible in the sender's messaging app.
 - A help call during the countdown reaches the others only by data text. If the operator drops
   those, nobody hears anything.
+- Some phones refuse to install a downloaded APK with SMS permissions; the README explains adb.
 - Force stop, or turning the phone off, ends a countdown.
 - "No answer: call first person" works only while the alert page is open.
 - An installer's "Open" button counts as tapping the Alert icon: once set up, it sends.
