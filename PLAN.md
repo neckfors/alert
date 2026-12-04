@@ -89,6 +89,9 @@ that it cannot be seen on the sender's screen.
 - Some phone makers stop background apps; set battery use to unrestricted.
 - The Samsung side button does not work over a locked screen: One UI asks for the unlock code before
   it starts the app (seen on a Galaxy S22), and the app cannot change that.
+- No "3 quick power presses" trigger: tried on a Galaxy S22 and dropped. An app only sees the screen
+  switching on and off, and quick presses usually arrive as a single switch, with the side button's
+  double press both on and off.
 
 ## Testing status
 
