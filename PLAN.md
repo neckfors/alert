@@ -57,6 +57,8 @@ anyone can download it or build their own copy.
 - There is no "wrong code" message anywhere. Under "Change code" another code seems to be accepted
   but changes nothing.
 - After a forced cancel the receiving phones send no replies.
+- The receiving phones only say what happened. They do not tell anyone what to do or not to do, since
+  the app cannot know what is right.
 - To end it once safe: Settings, Cancel code, Change code, enter your real code.
 
 ## Message format

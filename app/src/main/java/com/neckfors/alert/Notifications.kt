@@ -67,7 +67,7 @@ object Notifications {
         val screen = open(c, AlarmActivity.intent(c, number), "alarm$number")
         val b = builder(c, ALARM)
             .setContentTitle(s?.let(::title) ?: t("Alert", "Larm"))
-            .setContentText(if (s?.state == InState.FORCED) t("Do NOT call or text", "Ring och sms:a INTE") else t("Tap to open", "Tryck för att öppna"))
+            .setContentText(if (s?.state == InState.FORCED) t("The cancel was forced", "Avbrytningen var tvingad") else t("Tap to open", "Tryck för att öppna"))
             .setCategory(Notification.CATEGORY_ALARM)
             .setOngoing(true)
             .setContentIntent(screen)

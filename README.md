@@ -50,7 +50,7 @@ adb is Google's official tool for installing apps from a computer over a USB cab
 6. In that folder, open PowerShell (Windows) and run, with the file name you downloaded:
 
    ```powershell
-   .\adb install -r Alert-1.3.apk
+   .\adb install -r Alert-1.4.apk
    ```
 
    On macOS or Linux, use `./adb` in a terminal.

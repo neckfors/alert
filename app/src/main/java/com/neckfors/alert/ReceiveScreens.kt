@@ -38,8 +38,7 @@ fun AlarmScreen(s: Incoming, now: Long, close: () -> Unit, openMap: () -> Unit) 
                 Note(t("FORCED CANCEL", "TVINGAD AVBRYTNING"), Bad)
                 Avatar(s.number, s.name, 72)
                 Title(t("${s.name} is in danger", "${s.name} är i fara"), 34, Bad)
-                Title(t("Do NOT call or text", "Ring och sms:a INTE"), 22)
-                Note(t("Someone made ${s.name} cancel. Go there or call 112.", "Någon tvingade ${s.name} att avbryta. Åk dit eller ring 112."))
+                Note(t("Someone made ${s.name} cancel.", "Någon tvingade ${s.name} att avbryta."))
                 if (s.warning.isNotEmpty()) Note(s.warning, Waiting)
             }
             lost -> {
