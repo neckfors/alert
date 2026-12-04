@@ -36,6 +36,7 @@ fun AlarmScreen(s: Incoming, now: Long, close: () -> Unit, openMap: () -> Unit) 
         when {
             forced -> {
                 Note(t("FORCED CANCEL", "TVINGAD AVBRYTNING"), Bad)
+                Avatar(s.number, s.name, 72)
                 Title(t("${s.name} is in danger", "${s.name} är i fara"), 34, Bad)
                 Title(t("Do NOT call or text", "Ring och sms:a INTE"), 22)
                 Note(t("Someone made ${s.name} cancel. Go there or call 112.", "Någon tvingade ${s.name} att avbryta. Åk dit eller ring 112."))
@@ -47,6 +48,7 @@ fun AlarmScreen(s: Incoming, now: Long, close: () -> Unit, openMap: () -> Unit) 
             }
             else -> {
                 Note((if (s.test) "TEST · " else t("ALERT · ", "LARM · ")) + clock(s.startedAt), Color.White)
+                Avatar(s.number, s.name, 96)
                 Title(s.name, 36)
                 Title(s.warning.ifEmpty { s.text }, 28)
             }
@@ -102,6 +104,7 @@ fun FollowScreen(a: MainActivity, number: String, now: Long) {
     val mine = Locator.current(a)
     val last = s.points.lastOrNull()?.pos
     Page {
+        Avatar(s.number, s.name, 56)
         Title(s.name)
         when {
             s.state == InState.CANCELLED -> {
@@ -163,6 +166,7 @@ fun UnknownScreen(a: MainActivity) = Page {
 fun WhereScreen(a: MainActivity, number: String, id: String) = Page {
     val p = Store.person(number)
     Spacer(Modifier.weight(1f))
+    Avatar(number, p?.name ?: number, 96)
     Title(t("${p?.name ?: number} asks where you are", "${p?.name ?: number} undrar var du är"))
     Spacer(Modifier.weight(1f))
     if (p != null) BigButton(t("Send my position", "Skicka min position"), Green) { sharePosition(a, p, id); a.home() }

@@ -72,6 +72,7 @@ object Notifications {
             .setOngoing(true)
             .setContentIntent(screen)
             .setFullScreenIntent(screen, true)
+        contactPhoto(c, number)?.let(b::setLargeIcon)
         if (s != null && s.state == InState.ALARM) b.addAction(coming(c, number))
         return b.build()
     }
@@ -102,7 +103,9 @@ object Notifications {
 
     fun info(c: Context, title: String, text: String, number: String?) {
         val intent = if (number == null) home(c) else open(c, MainActivity.intent(c, MainActivity.FOLLOW, number), "follow$number")
-        post(c, number ?: title, 10, builder(c, INFO).setContentTitle(title).setContentText(text).setContentIntent(intent).setAutoCancel(true).build())
+        val b = builder(c, INFO).setContentTitle(title).setContentText(text).setContentIntent(intent).setAutoCancel(true)
+        number?.let { contactPhoto(c, it) }?.let(b::setLargeIcon)
+        post(c, number ?: title, 10, b.build())
     }
 
     fun cancelled(c: Context, s: Incoming) = info(c, t("${s.name} is OK", "${s.name} är OK"), t("Cancelled with code.", "Avbrutet med kod."), s.number)
@@ -112,6 +115,7 @@ object Notifications {
         val b = builder(c, INFO).setContentTitle(t("Missed: ${title(s)}", "Missat: ${title(s)}"))
             .setContentText(clock(s.startedAt)).setAutoCancel(true)
             .setContentIntent(open(c, AlarmActivity.intent(c, s.number), "missed${s.number}"))
+        contactPhoto(c, s.number)?.let(b::setLargeIcon)
         if (s.state != InState.FORCED) b.addAction(call(c, s.number)).addAction(coming(c, s.number))
         post(c, s.number, 11, b.build())
     }

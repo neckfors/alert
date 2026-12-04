@@ -160,7 +160,8 @@ class Prefs(val o: JSONObject) {
     var shareLocation: Boolean get() = o.optBoolean("shareLocation", true); set(v) = set("shareLocation", v)
     var autoCall: Int get() = o.optInt("autoCall", 0); set(v) = set("autoCall", v)
     var discreet: Boolean get() = o.optBoolean("discreet"); set(v) = set("discreet", v)
-    var openStarts: Boolean get() = o.optBoolean("openStarts"); set(v) = set("openStarts", v)
+    /** What a tap on the app icon does: "send" at once, "count" down first, or "none". */
+    var onOpen: String get() = o.optString("onOpen", "send"); set(v) = set("onOpen", v)
     var lockButton: Boolean get() = o.optBoolean("lockButton", true); set(v) = set("lockButton", v)
     var shake: Boolean get() = o.optBoolean("shake"); set(v) = set("shake", v)
     var interval: Int get() = o.optInt("interval", 4); set(v) = set("interval", v)
@@ -177,23 +178,36 @@ class Prefs(val o: JSONObject) {
     var warnWrong: Boolean get() = o.optBoolean("warnWrong", true); set(v) = set("warnWrong", v)
 }
 
-/** All state, in memory and saved as JSON. Used from the main thread only. Reading [version] makes Compose redraw. */
+/**
+ * All state, in memory and saved as JSON. Used from the main thread only.
+ * The getters read [version], so Compose redraws whatever read them after the next [save].
+ */
 object Store {
     val version = mutableIntStateOf(0)
     private lateinit var sp: SharedPreferences
 
     var prefs = Prefs(JSONObject()); private set
+        get() { version.intValue; return field }
     val people = mutableListOf<Person>()
+        get() { version.intValue; return field }
     val groups = mutableListOf<Group>()
+        get() { version.intValue; return field }
     val blocked = mutableListOf<String>()
+        get() { version.intValue; return field }
     var session: Session? = null
+        get() { version.intValue; return field }
     val incoming = mutableListOf<Incoming>()
+        get() { version.intValue; return field }
     val history = mutableListOf<Event>()
+        get() { version.intValue; return field }
     /** An alert from a number that is not in the list yet: number to message text. */
     var unknown: Pair<String, String>? = null
+        get() { version.intValue; return field }
     var salt = ""
     var realCode = ""
+        get() { version.intValue; return field }
     var helpCode = ""
+        get() { version.intValue; return field }
 
     val hasCodes get() = realCode.isNotEmpty() && helpCode.isNotEmpty()
     val ready get() = hasCodes && people.isNotEmpty()

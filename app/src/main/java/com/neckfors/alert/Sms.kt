@@ -7,6 +7,8 @@ import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import android.os.Build
+import android.media.AudioAttributes
+import android.os.VibrationAttributes
 import android.os.VibrationEffect
 import android.os.Vibrator
 import android.provider.Telephony
@@ -54,8 +56,12 @@ private fun mark(c: Context, number: String, id: String, state: TargetState) {
     // An answer already received is worth more than a late network report.
     if (target.state >= TargetState.COMING) return
     if (target.state == TargetState.DELIVERED && state == TargetState.SENT) return
+    val firstOut = (state == TargetState.SENT || state == TargetState.DELIVERED) &&
+        session.targets.all { it.state == TargetState.SENDING || it.state == TargetState.FAILED }
     target.state = state
     Store.save()
+    // Three buzzes: the alert has left the phone, so there is no need to look.
+    if (firstOut && !session.forced && !Store.prefs.discreet) buzz(c, longArrayOf(0, 250, 200, 250, 200, 250))
     if (state == TargetState.FAILED && !session.forced) Notifications.sendFailed(c, target)
 }
 
@@ -93,6 +99,13 @@ class SmsReceiver : BroadcastReceiver() {
 }
 
 fun buzz(c: Context, pattern: LongArray) {
-    @Suppress("DEPRECATION")
-    c.getSystemService(Vibrator::class.java).vibrate(VibrationEffect.createWaveform(pattern, -1))
+    val vibrator = c.getSystemService(Vibrator::class.java)
+    val effect = VibrationEffect.createWaveform(pattern, -1)
+    // Marked as alarm vibration, or Android drops it while the app is in the pocket with the screen off.
+    if (Build.VERSION.SDK_INT >= 33) {
+        vibrator.vibrate(effect, VibrationAttributes.createForUsage(VibrationAttributes.USAGE_ALARM))
+    } else {
+        @Suppress("DEPRECATION")
+        vibrator.vibrate(effect, AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_ALARM).build())
+    }
 }

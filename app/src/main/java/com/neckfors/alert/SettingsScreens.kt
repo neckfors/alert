@@ -81,12 +81,20 @@ fun MyAlertScreen(a: MainActivity) = SubPage(a, t("My alert", "Mitt larm")) {
 @Composable
 fun TriggersScreen(a: MainActivity) = SubPage(a, t("Quick triggers", "Snabbstart")) {
     val p = Store.prefs
-    Toggle(t("Opening the app starts countdown", "Att öppna appen startar nedräkning"), p.openStarts) { p.openStarts = it }
+    Choice(
+        t("Opening the app", "När appen öppnas"), p.onOpen,
+        listOf(
+            "send" to t("Sends at once", "Skickar direkt"),
+            "count" to t("Starts countdown", "Startar nedräkning"),
+            "none" to t("Sends nothing", "Skickar inget"),
+        ),
+        t("The \"Alert settings\" icon never sends", "Ikonen \"Alert settings\" skickar aldrig"),
+    ) { p.onOpen = it }
     Line(
         t("Samsung side button", "Samsungs sidoknapp"),
         t(
-            "Phone settings › Advanced features › Side button › Double press › Open app › Alert. Turn on the switch above.",
-            "Telefonens inställningar › Avancerade funktioner › Sidoknapp › Dubbeltryck › Öppna app › Alert. Slå på reglaget ovan.",
+            "Phone settings › Advanced features › Side button › Double press › Open app › Alert.",
+            "Telefonens inställningar › Avancerade funktioner › Sidoknapp › Dubbeltryck › Öppna app › Alert.",
         ),
     )
     Toggle(t("Lock screen button", "Knapp på låsskärmen"), p.lockButton, t("A notification that sends without unlocking", "En avisering som larmar utan upplåsning")) {

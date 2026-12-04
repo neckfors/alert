@@ -10,6 +10,7 @@ import android.os.PowerManager
 import android.provider.Settings
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.ui.graphics.Color
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -97,6 +98,13 @@ fun WelcomeScreen(a: MainActivity) = Page {
     Body {
         Choice("Language / Språk", Store.prefs.swedish, listOf(false to "English", true to "Svenska")) { Store.prefs.swedish = it }
         CheckList(a)
+        Note(
+            t(
+                "Once set up, tapping the Alert icon sends your alert at once. Use the \"Alert settings\" icon to open without sending.",
+                "När allt är klart skickar ett tryck på Alert-ikonen ditt larm direkt. Öppna med ikonen \"Alert settings\" utan att skicka.",
+            ),
+            Color.White,
+        )
         Note(disclaimer(), Waiting)
         Line(
             t("Cancel codes", "Avbrytningskoder"), t("Needed before you can send", "Krävs innan du kan larma"),

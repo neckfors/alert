@@ -1,6 +1,8 @@
 package com.neckfors.alert
 
+import android.Manifest
 import android.app.Activity
+import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.media.RingtoneManager
 import android.net.Uri
@@ -13,14 +15,12 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.foundation.layout.Column
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 
 const val DOWNLOAD_URL = "https://github.com/neckfors/alert/releases"
@@ -43,38 +43,33 @@ private fun invite(a: MainActivity, number: String) = a.startActivity(
     ),
 )
 
+/** Opens the phone's contact list; the chosen number is added with the contact's name and photo. */
 @Composable
-private fun AddDialog(a: MainActivity, close: () -> Unit) {
-    var name by remember { mutableStateOf("") }
-    var number by remember { mutableStateOf("") }
-    // The picker grants access to the one chosen entry, so no contacts permission is needed.
+private fun contactAdder(a: MainActivity): () -> Unit {
     val pick = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { r ->
         val uri = r.data?.data ?: return@rememberLauncherForActivityResult
         a.contentResolver.query(uri, arrayOf(Phone.NUMBER, Phone.DISPLAY_NAME), null, null, null)?.use {
-            if (it.moveToFirst()) {
-                number = it.getString(0).orEmpty()
-                name = it.getString(1).orEmpty()
-            }
+            if (it.moveToFirst()) addPerson(a, it.getString(0).orEmpty(), it.getString(1).orEmpty().trim())
         }
     }
-    AlertDialog(
-        onDismissRequest = close,
-        title = { Text(t("Add person", "Lägg till person")) },
-        text = {
-            Column {
-                TextButton({ pick.launch(Intent(Intent.ACTION_PICK, Phone.CONTENT_URI)) }) { Text(t("From contacts", "Från kontakter")) }
-                Field(t("Name", "Namn"), name) { name = it }
-                Field(t("Phone number", "Telefonnummer"), number, KeyboardType.Phone) { number = it }
-            }
-        },
-        confirmButton = { TextButton({ addPerson(a, number, name.trim()); close() }) { Text("OK") } },
-        dismissButton = { TextButton(close) { Text(t("Cancel", "Avbryt")) } },
-    )
+    val open = {
+        try {
+            pick.launch(Intent(Intent.ACTION_PICK, Phone.CONTENT_URI))
+        } catch (e: ActivityNotFoundException) {
+            toast(a, t("No contacts app found", "Ingen kontaktapp hittades"))
+        }
+    }
+    // Access to contacts is only for the photos; picking works without it.
+    val ask = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) {
+        contactAccess.intValue++
+        open()
+    }
+    return { if (maySeeContacts(a)) open() else ask.launch(Manifest.permission.READ_CONTACTS) }
 }
 
 @Composable
 fun PeopleScreen(a: MainActivity) = Page {
-    var adding by remember { mutableStateOf(false) }
+    val add = contactAdder(a)
     var grouping by remember { mutableStateOf(false) }
     Title(t("People", "Personer"))
     Body {
@@ -84,7 +79,7 @@ fun PeopleScreen(a: MainActivity) = Page {
                 t("can alarm me", "kan larma mig").takeIf { p.canAlarm },
                 t("no app (text only)", "ingen app (bara sms)").takeIf { !p.hasApp },
             ).joinToString(" · ")
-            Line(p.name, sub, "›") { a.go(Route.PersonPage(p.number)) }
+            Line(p.name, sub, "›", leading = { Avatar(p.number, p.name) }) { a.go(Route.PersonPage(p.number)) }
         }
         if (Store.people.isEmpty()) Note(t("Nobody yet.", "Ingen än."))
         if (Store.groups.isNotEmpty()) Section(t("Groups", "Grupper"))
@@ -92,10 +87,9 @@ fun PeopleScreen(a: MainActivity) = Page {
             Line(g.name, g.numbers.mapNotNull { Store.person(it)?.name }.joinToString(), "›") { a.go(Route.GroupPage(g.name)) }
         }
     }
-    BigButton(t("+ Person", "+ Person"), Green) { adding = true }
+    BigButton(t("+ Person from contacts", "+ Person från kontakter"), Green, onClick = add)
     BigButton(t("+ Group", "+ Grupp")) { grouping = true }
     if (Store.ready) Tabs(a) else BigButton(t("Done", "Klar")) { a.back() }
-    if (adding) AddDialog(a) { adding = false }
     if (grouping) Ask(t("Group name", "Gruppens namn")) { name ->
         grouping = false
         if (name != null && Store.groups.none { it.name == name }) {
@@ -113,7 +107,7 @@ fun GroupScreen(a: MainActivity, name: String) = Page {
     Body {
         Store.people.forEach { p ->
             val inside = g.numbers.any { samePhone(it, p.number) }
-            Toggle(p.name, inside) { on ->
+            Toggle(p.name, inside, leading = { Avatar(p.number, p.name) }) { on ->
                 if (on) g.numbers.add(p.number) else g.numbers.removeAll { samePhone(it, p.number) }
                 Store.save()
             }
@@ -156,6 +150,7 @@ fun PersonScreen(a: MainActivity, number: String) = Page {
         p.change()
         Store.save()
     }
+    Avatar(p.number, p.name, 80)
     Title(p.name)
     Note(p.number)
     Body {

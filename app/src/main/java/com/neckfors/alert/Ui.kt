@@ -7,6 +7,7 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
@@ -112,11 +113,12 @@ fun Section(text: String) = Text(
 @Composable
 fun Line(
     label: String, sub: String = "", value: String = "", valueColor: Color = Muted, subColor: Color = Muted,
-    onClick: (() -> Unit)? = null,
+    leading: (@Composable () -> Unit)? = null, onClick: (() -> Unit)? = null,
 ) {
     var m = Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(Panel)
     if (onClick != null) m = m.clickable(onClick = onClick)
     Row(m.heightIn(min = 52.dp).padding(horizontal = 14.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+        if (leading != null) Box(Modifier.padding(end = 12.dp)) { leading() }
         Column(Modifier.weight(1f)) {
             Text(label, fontSize = 16.sp)
             if (sub.isNotEmpty()) Text(sub, fontSize = 13.sp, color = subColor)
@@ -126,12 +128,13 @@ fun Line(
 }
 
 @Composable
-fun Toggle(label: String, on: Boolean, sub: String = "", change: (Boolean) -> Unit) {
+fun Toggle(label: String, on: Boolean, sub: String = "", leading: (@Composable () -> Unit)? = null, change: (Boolean) -> Unit) {
     Row(
         Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(Panel).clickable { change(!on) }
             .padding(horizontal = 14.dp, vertical = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
+        if (leading != null) Box(Modifier.padding(end = 12.dp)) { leading() }
         Column(Modifier.weight(1f)) {
             Text(label, fontSize = 16.sp)
             if (sub.isNotEmpty()) Text(sub, fontSize = 13.sp, color = Muted)

@@ -111,9 +111,20 @@ class MainActivity : ComponentActivity() {
             what == CODE -> reset(Route.Home, Route.Code)
             Outgoing.visible != null -> reset(Route.Sent)
             what == SEND && canSend() -> startCountdown()
-            what == null && Store.prefs.openStarts && canSend() -> startCountdown()
+            what == null && !fromSettingsIcon(intent) && mayAlertOnOpen() ->
+                startCountdown(if (Store.prefs.onOpen == "send") 0 else Store.prefs.countdown * 1000L)
             else -> home()
         }
+    }
+
+    /** The second app icon, "Alert settings", opens without sending. */
+    private fun fromSettingsIcon(intent: Intent) = intent.component?.className?.endsWith(SETTINGS_ICON) == true
+
+    /** Someone who opens the app because they were just alerted must not send an alert back. */
+    private fun mayAlertOnOpen(): Boolean {
+        val recently = System.currentTimeMillis() - 10 * 60_000
+        val alerted = Store.incoming.any { it.live && !it.test && it.state != InState.SHARE && it.lastAt > recently }
+        return Store.prefs.onOpen != "none" && canSend() && !alerted && Store.unknown == null
     }
 
     private fun reset(vararg routes: Route) {
@@ -224,6 +235,7 @@ class MainActivity : ComponentActivity() {
         const val CODE = "code"
         const val FOLLOW = "follow"
         const val WHERE = "where"
+        private const val SETTINGS_ICON = ".SettingsIcon"
         private const val COUNTING = "counting"
         private const val DEADLINE = "deadline"
 

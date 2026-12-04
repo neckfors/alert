@@ -115,7 +115,10 @@ fun SentScreen(a: MainActivity, now: Long) = Page {
         s.targets.forEach { x ->
             val (text, color) = describe(x, mine)
             val failed = x.state == TargetState.FAILED
-            Line(x.name, text, if (failed) t("Retry", "Igen") else t("Call", "Ring"), subColor = color) {
+            Line(
+                x.name, text, if (failed) t("Retry", "Igen") else t("Call", "Ring"), subColor = color,
+                leading = { Avatar(x.number, x.name) },
+            ) {
                 if (failed) Outgoing.retry(a, x) else dial(a, x.number)
             }
         }

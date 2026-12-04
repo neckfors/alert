@@ -13,12 +13,19 @@ anyone can download it or build their own copy.
 
 ## Decisions
 
-- Name: Alert, version 1.0, package `com.neckfors.alert`.
+- Name: Alert, version 1.1, package `com.neckfors.alert`.
 - Native Android (Kotlin, Jetpack Compose), min Android 8. A web app cannot send or receive texts
   on its own, so there is no PWA or iPhone version.
 - Everything goes over ordinary SMS between the phones. The operator may charge for texts.
 - No fixed roles: every phone can send and receive. The alarm shows the name the receiving phone has
   saved for the sender. Nobody types their own name; an unknown sender shows as a number.
+- People are added only by picking them from the phone's contacts. Contacts access is optional and
+  only used to show their photos.
+- Tapping the Alert icon sends the alert at once, so it works from a pocket without looking. This can
+  be changed to a countdown or nothing. A second icon, "Alert settings", never sends. Opening the app
+  within 10 minutes of receiving an alert does not send one back.
+- Three buzzes tell the sender that the first text has left the phone (not in discreet mode, and
+  never after the help code).
 - Location is shared by text and keeps going until the sender stops it with a code.
 - The map uses OpenStreetMap tiles and needs internet; alerts do not.
 - No Google Play services, navigation or icon libraries.
@@ -64,6 +71,7 @@ that it cannot be seen on the sender's screen.
   screen button and shake turned off, a "Ready to alert" notification remains.
 - The "I'm OK now." text is visible in the sender's messaging app.
 - "No answer: call first person" works only while the alert page is open.
+- An installer's "Open" button counts as tapping the Alert icon: once set up, it sends.
 - A freshly installed or force-stopped app receives nothing until it has been opened once.
 - Some phone makers stop background apps; set battery use to unrestricted.
 - The Samsung side button over a locked screen is not confirmed.
@@ -71,7 +79,8 @@ that it cannot be seen on the sender's screen.
 ## Testing status
 
 Checked on an Android emulator: setup, sending, live position, replies, both cancel codes, incoming
-alarm with the screen off, and forced cancel on the receiving side. Receiving data texts, texting
+alarm with the screen off, forced cancel on the receiving side, adding from contacts with a photo,
+sending on opening, the quiet settings icon and the three buzzes (as logged by Android). Receiving data texts, texting
 between real phones and the hardware triggers are not yet checked.
 
 ## Build
