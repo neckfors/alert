@@ -18,7 +18,8 @@ anyone can download it or build their own copy.
 - Native Android (Kotlin, Jetpack Compose), min Android 8. A web app cannot send or receive texts
   on its own, so there is no PWA or iPhone version.
 - Everything goes over ordinary SMS between the phones. The operator may charge for texts.
-- No fixed roles: every phone can send and receive. The alarm shows the name of whoever sent it.
+- No fixed roles: every phone can send and receive. The alarm shows the name the receiving phone has
+  saved for the sender. Nobody types their own name; an unknown sender shows as a number.
 - Location is shared by text and keeps going until the sender stops it with a code.
 - The map uses OpenStreetMap tiles and needs internet; alerts do not.
 - No Google Play services, navigation or icon libraries.
@@ -46,7 +47,7 @@ anyone can download it or build their own copy.
 
 ## Message format
 
-`Name: readable text [map link] #AL;kind;id;lat;lon;accuracy;battery;extra`
+`readable text [map link] #AL;kind;id;lat;lon;accuracy;battery;extra`
 
 Kinds and parsing are in
 [Protocol.kt](app/src/main/java/com/neckfors/alert/Protocol.kt). Data texts use port 18765.

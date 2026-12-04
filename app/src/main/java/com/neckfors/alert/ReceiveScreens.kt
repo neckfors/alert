@@ -142,7 +142,7 @@ fun UnknownScreen(a: MainActivity) = Page {
     val (number, body) = Store.unknown ?: return@Page
     Spacer(Modifier.weight(1f))
     Title(number)
-    Wire.parse(body)?.let { Note("${it.name}: ${it.text}", Color.White) }
+    Wire.parse(body)?.let { Note(it.text, Color.White) }
     Note(
         t(
             "sent you an alert, but isn't in your list. Nothing rings until you allow it.",

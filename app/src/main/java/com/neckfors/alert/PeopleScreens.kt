@@ -170,14 +170,14 @@ fun PersonScreen(a: MainActivity, number: String) = Page {
         Toggle(t("Has the app", "Har appen"), p.hasApp, t("Off: gets plain texts only", "Av: får bara vanliga sms")) { set { hasApp = it } }
         SoundRow(t("Alarm sound", "Larmljud"), p.sound) { set { sound = it } }
         Line(t("Send test alert", "Skicka testlarm"), t("Rings 20 seconds on their phone", "Ringer 20 sekunder hos dem")) {
-            transmit(a, p.number, Wire(Kind.TEST, newId(), Store.prefs.name, t("Test alarm", "Testlarm")))
+            transmit(a, p.number, Wire(Kind.TEST, newId(), t("Test alarm", "Testlarm")))
             toast(a, t("Test sent", "Test skickat"))
         }
         Line(
             t("Test hidden texts", "Testa dolda sms"),
             t("Needed for the help code. A notice appears when the answer arrives.", "Behövs för hjälpkoden. En notis visas när svaret kommer."),
         ) {
-            transmit(a, p.number, Wire(Kind.HIDDEN_PING, newId(), Store.prefs.name, "ping"), hidden = true)
+            transmit(a, p.number, Wire(Kind.HIDDEN_PING, newId(), "ping"), hidden = true)
             toast(a, t("Sent", "Skickat"))
         }
         Line(t("Where are you?", "Var är du?"), t("Asks for their position", "Frågar efter deras position")) {

@@ -14,13 +14,12 @@ enum class Kind(val code: String) {
 data class Pos(val lat: Double, val lon: Double, val acc: Int = 0)
 
 /**
- * One message. On the wire: "Name: text [map link] #AL;kind;id;lat;lon;acc;battery;extra",
- * so a person without the app can still read it.
+ * One message. On the wire: "text [map link] #AL;kind;id;lat;lon;acc;battery;extra", so a
+ * person without the app can still read it. There is no sender name: the phone number tells who.
  */
 data class Wire(
     val kind: Kind,
     val id: String,
-    val name: String,
     val text: String,
     val pos: Pos? = null,
     val battery: Int? = null,
@@ -32,7 +31,7 @@ data class Wire(
         val fields = listOf(
             kind.code, id, pos?.let { num(it.lat) }, pos?.let { num(it.lon) }, pos?.acc, battery, extra,
         ).joinToString(";") { it?.toString().orEmpty() }.trimEnd(';')
-        return "$name: ${text.replace(TAG, "")}$link $TAG$fields"
+        return "${text.replace(TAG, "")}$link $TAG$fields"
     }
 
     companion object {
@@ -52,7 +51,7 @@ data class Wire(
             val lon = f.getOrNull(3)?.toDoubleOrNull()
             val pos = if (lat != null && lon != null) Pos(lat, lon, f.getOrNull(4)?.toIntOrNull() ?: 0) else null
             return Wire(
-                kind, id, head.substringBefore(": ", ""), head.substringAfter(": "), pos,
+                kind, id, head, pos,
                 f.getOrNull(5)?.toIntOrNull(), f.getOrNull(6)?.toIntOrNull(),
             )
         }

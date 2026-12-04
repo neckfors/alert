@@ -8,13 +8,13 @@ import org.junit.Test
 
 class ProtocolTest {
     @Test fun messagesRoundTrip() = Kind.entries.forEach {
-        val w = Wire(it, "ab12", "Anna", "COME NOW: really", Pos(59.3293, 18.0686, 12), 64, 4)
+        val w = Wire(it, "ab12", "COME NOW: really", Pos(59.3293, 18.0686, 12), 64, 4)
         assertEquals(w, Wire.parse(w.encode()))
     }
 
     @Test fun messagesWithoutPositionRoundTrip() {
-        val w = Wire(Kind.COMING, "ab12", "Erik", "I'm coming.")
-        assertEquals("Erik: I'm coming. #AL;Y;ab12", w.encode())
+        val w = Wire(Kind.COMING, "ab12", "I'm coming.")
+        assertEquals("I'm coming. #AL;Y;ab12", w.encode())
         assertEquals(w, Wire.parse(w.encode()))
     }
 

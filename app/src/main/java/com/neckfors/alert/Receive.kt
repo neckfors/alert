@@ -38,7 +38,7 @@ fun receive(c: Context, from: String, w: Wire) {
             Notifications.info(c, s.name, w.text, s.number)
         }
         Kind.WHERE -> asked(c, person, w)
-        Kind.HIDDEN_PING -> transmit(c, from, Wire(Kind.HIDDEN_OK, w.id, Store.prefs.name, t("Hidden texts work.", "Dolda sms fungerar.")))
+        Kind.HIDDEN_PING -> transmit(c, from, Wire(Kind.HIDDEN_OK, w.id, t("Hidden texts work.", "Dolda sms fungerar.")))
         Kind.HIDDEN_OK -> Notifications.info(c, person.name, t("Hidden texts work both ways.", "Dolda sms fungerar åt båda håll."), null)
     }
 }
@@ -125,7 +125,7 @@ private fun answered(c: Context, p: Person, w: Wire) {
     Notifications.answer(c, p.name, w.text)
     buzz(c, longArrayOf(0, 300, 150, 300))
     if (w.kind == Kind.COMING) {
-        val tell = Wire(Kind.OTHER_COMING, s.id, Store.prefs.name, t("${p.name} is coming.", "${p.name} kommer."))
+        val tell = Wire(Kind.OTHER_COMING, s.id, t("${p.name} is coming.", "${p.name} kommer."))
         s.targets.filter { it !== target && it.hasApp }.forEach { transmit(c, it.number, tell) }
     }
 }
@@ -144,11 +144,11 @@ private fun asked(c: Context, p: Person, w: Wire) {
 
 fun sharePosition(c: Context, p: Person, id: String) {
     val pos = Locator.current(c) ?: return
-    transmit(c, p.number, Wire(Kind.SHARE, id, Store.prefs.name, t("Here I am.", "Här är jag."), pos, battery(c)))
+    transmit(c, p.number, Wire(Kind.SHARE, id, t("Here I am.", "Här är jag."), pos, battery(c)))
 }
 
 fun askWhere(c: Context, number: String, id: String = Store.following(number)?.id ?: newId()) =
-    transmit(c, number, Wire(Kind.WHERE, id, Store.prefs.name, t("Where are you?", "Var är du?")))
+    transmit(c, number, Wire(Kind.WHERE, id, t("Where are you?", "Var är du?")))
 
 /** My answer to someone else's alert. Never sent after a forced cancel: it would show on their phone. */
 fun reply(c: Context, number: String, kind: Kind, minutes: Int = 0) {
@@ -163,7 +163,7 @@ fun reply(c: Context, number: String, kind: Kind, minutes: Int = 0) {
     s.answer = kind
     if (s.state != InState.CANCELLED) s.state = InState.ANSWERED
     Store.save()
-    if (s.number.isNotEmpty()) transmit(c, s.number, Wire(kind, s.id, Store.prefs.name, text, Locator.current(c)))
+    if (s.number.isNotEmpty()) transmit(c, s.number, Wire(kind, s.id, text, Locator.current(c)))
 }
 
 /** The unknown sender was allowed: add them and handle what they sent. */
@@ -171,7 +171,7 @@ fun allowUnknown(c: Context) {
     val (number, body) = Store.unknown ?: return
     Store.unknown = null
     val w = Wire.parse(body) ?: return
-    Store.people.add(Person(number, w.name.ifEmpty { number }).apply { gets = false })
+    Store.people.add(Person(number, number).apply { gets = false })
     Store.save()
     receive(c, number, w)
 }

@@ -24,7 +24,7 @@ object Outgoing {
     }
 
     private fun wire(c: Context, s: Session, kind: Kind, text: String, extra: Int? = null) = Wire(
-        kind, s.id, Store.prefs.name, text,
+        kind, s.id, text,
         if (s.share) Locator.current(c) else null,
         battery(c),
         extra ?: if (s.share) interval(c, s) else null,
@@ -73,7 +73,7 @@ object Outgoing {
     private fun cancel(c: Context) {
         val s = Store.session ?: return
         val wire = Wire(
-            Kind.CANCEL, s.id, Store.prefs.name, t("I'm OK now.", "Jag är OK nu."),
+            Kind.CANCEL, s.id, t("I'm OK now.", "Jag är OK nu."),
             extra = CancelMarker.make(s.id, false),
         )
         Store.session = null
@@ -91,7 +91,7 @@ object Outgoing {
         s.share = true
         logCancel()
         val wire = Wire(
-            Kind.CANCEL, s.id, Store.prefs.name, t("I'm OK now.", "Jag är OK nu."),
+            Kind.CANCEL, s.id, t("I'm OK now.", "Jag är OK nu."),
             extra = CancelMarker.make(s.id, true),
         )
         // Someone without the app would read "I'm OK", so they get nothing.
@@ -108,7 +108,7 @@ object Outgoing {
         s.wrong++
         Store.save()
         if (s.wrong == 3 && Store.prefs.warnWrong) {
-            val wire = Wire(Kind.WRONG_CODE, s.id, Store.prefs.name, t("Wrong code entered 3 times.", "Fel kod angiven 3 gånger."))
+            val wire = Wire(Kind.WRONG_CODE, s.id, t("Wrong code entered 3 times.", "Fel kod angiven 3 gånger."))
             s.targets.filter { it.hasApp }.forEach { transmit(c, it.number, wire, hidden = true) }
         }
     }

@@ -39,9 +39,6 @@ fun SettingsScreen(a: MainActivity) = Page {
         Line(t("Location sharing", "Platsdelning"), value = "›") { a.go(Route.Sharing) }
         Line(t("Incoming alarm", "Inkommande larm"), value = "›") { a.go(Route.Incoming) }
         Line(t("Permissions", "Behörigheter"), value = "›") { a.go(Route.Permissions) }
-        var name by remember { mutableStateOf(false) }
-        Line(t("Your name", "Ditt namn"), value = "${Store.prefs.name} ›") { name = true }
-        if (name) Ask(t("Your name", "Ditt namn"), Store.prefs.name) { name = false; if (it != null) Store.prefs.name = it.replace(":", "").take(20) }
         Choice("Language / Språk", Store.prefs.swedish, listOf(false to "English", true to "Svenska")) {
             Store.prefs.swedish = it
             Notifications.channels(a)

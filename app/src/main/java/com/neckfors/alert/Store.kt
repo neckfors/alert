@@ -152,7 +152,6 @@ class Prefs(val o: JSONObject) {
         Store.save()
     }
 
-    var name: String get() = o.optString("name"); set(v) = set("name", v)
     var swedish: Boolean get() = o.optBoolean("swedish", Locale.getDefault().language == "sv"); set(v) = set("swedish", v)
     var message: String get() = o.optString("message", "COME NOW"); set(v) = set("message", v)
     /** Empty means everyone marked "gets my alerts", otherwise a group name. */
@@ -197,7 +196,7 @@ object Store {
     var helpCode = ""
 
     val hasCodes get() = realCode.isNotEmpty() && helpCode.isNotEmpty()
-    val ready get() = prefs.name.isNotEmpty() && hasCodes && people.isNotEmpty()
+    val ready get() = hasCodes && people.isNotEmpty()
 
     fun init(c: Context) {
         sp = c.getSharedPreferences("alert", Context.MODE_PRIVATE)

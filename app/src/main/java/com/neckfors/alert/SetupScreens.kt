@@ -92,14 +92,9 @@ fun PermissionsScreen(a: MainActivity) = Page {
 
 @Composable
 fun WelcomeScreen(a: MainActivity) = Page {
-    var name by remember { mutableStateOf(Store.prefs.name) }
     Title(t("Alert", "Larm"))
     Note(t("Send and receive alerts by text message. No account, no server.", "Skicka och ta emot larm via sms. Inget konto, ingen server."))
     Body {
-        Field(t("Your name (shown on their phone)", "Ditt namn (visas hos dem)"), name, KeyboardType.Text) {
-            name = it.replace(":", "").take(20)
-            Store.prefs.name = name.trim()
-        }
         Choice("Language / Språk", Store.prefs.swedish, listOf(false to "English", true to "Svenska")) { Store.prefs.swedish = it }
         CheckList(a)
         Note(disclaimer(), Waiting)
@@ -114,7 +109,7 @@ fun WelcomeScreen(a: MainActivity) = Page {
     }
     Spacer(Modifier)
     if (Store.ready) BigButton(t("Start", "Börja"), Green) { GuardService.refresh(a); a.home() }
-    else Note(t("Fill in name, codes and one person.", "Fyll i namn, koder och en person."))
+    else Note(t("Set codes and add one person.", "Välj koder och lägg till en person."))
 }
 
 @Composable
