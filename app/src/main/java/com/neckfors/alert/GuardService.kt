@@ -83,6 +83,7 @@ class GuardService : Service(), SensorEventListener {
     }
 
     private fun begin() {
+        if (Countdown.running) return
         countdown = maxOf(Store.prefs.countdown, 3)
         if (!Store.prefs.discreet) buzz(this, longArrayOf(0, 80))
         handler.post(count)
@@ -111,7 +112,7 @@ class GuardService : Service(), SensorEventListener {
         }
     }
 
-    private fun wanted() = Store.session != null || countdown >= 0 ||
+    private fun wanted() = Store.session != null || countdown >= 0 || Countdown.running ||
         (Store.ready && (Store.prefs.lockButton || Store.prefs.shake))
 
     private fun show() {
@@ -178,7 +179,7 @@ class GuardService : Service(), SensorEventListener {
 
         /** Starts, updates or ends the service to match the stored state. */
         fun refresh(c: Context) {
-            val needed = Store.session != null || (Store.ready && (Store.prefs.lockButton || Store.prefs.shake))
+            val needed = Store.session != null || Countdown.running || (Store.ready && (Store.prefs.lockButton || Store.prefs.shake))
             try {
                 if (needed) c.startForegroundService(intent(c)) else c.stopService(intent(c))
             } catch (e: Exception) {

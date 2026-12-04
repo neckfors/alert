@@ -84,11 +84,11 @@ fun TriggersScreen(a: MainActivity) = SubPage(a, t("Quick triggers", "Snabbstart
     Choice(
         t("Opening the app", "När appen öppnas"), p.onOpen,
         listOf(
+            "count" to t("10 s countdown", "10 s nedräkning"),
             "send" to t("Sends at once", "Skickar direkt"),
-            "count" to t("Starts countdown", "Startar nedräkning"),
             "none" to t("Sends nothing", "Skickar inget"),
         ),
-        t("The \"Alert settings\" icon never sends", "Ikonen \"Alert settings\" skickar aldrig"),
+        t("Only your code stops the countdown. The \"Alert settings\" icon never sends.", "Bara din kod stoppar nedräkningen. Ikonen \"Alert settings\" skickar aldrig."),
     ) { p.onOpen = it }
     Line(
         t("Samsung side button", "Samsungs sidoknapp"),
@@ -121,7 +121,7 @@ fun TriggersScreen(a: MainActivity) = SubPage(a, t("Quick triggers", "Snabbstart
     }
     Line(
         t("Bluetooth button", "Bluetooth-knapp"),
-        t("Set the button's own app to open Alert, and turn on the first switch.", "Ställ in knappens app på att öppna Alert och slå på första reglaget."),
+        t("Set the button's own app to open Alert.", "Ställ in knappens app på att öppna Alert."),
     )
 }
 

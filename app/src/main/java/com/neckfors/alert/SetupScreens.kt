@@ -100,8 +100,8 @@ fun WelcomeScreen(a: MainActivity) = Page {
         CheckList(a)
         Note(
             t(
-                "Once set up, tapping the Alert icon sends your alert at once. Use the \"Alert settings\" icon to open without sending.",
-                "När allt är klart skickar ett tryck på Alert-ikonen ditt larm direkt. Öppna med ikonen \"Alert settings\" utan att skicka.",
+                "Once set up, tapping the Alert icon sends your alert after 10 seconds unless you enter your code. Quick triggers can make it send at once. Use the \"Alert settings\" icon to open without sending.",
+                "När allt är klart skickar ett tryck på Alert-ikonen ditt larm efter 10 sekunder om du inte anger din kod. Under Snabbstart kan du välja att skicka direkt. Öppna med ikonen \"Alert settings\" utan att skicka.",
             ),
             Color.White,
         )
@@ -162,7 +162,7 @@ fun CodeSetupScreen(a: MainActivity) = Page {
     )
     if (error.isNotEmpty()) Note(error, Waiting)
     Spacer(Modifier.weight(1f))
-    Keypad(code) { code = it; error = "" }
+    Keypad(code) { edit -> code = edit(code); error = "" }
     BigButton("OK", Green) {
         if (code.length < 4) {
             error = t("At least 4 digits", "Minst 4 siffror")

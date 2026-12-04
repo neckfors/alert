@@ -56,17 +56,32 @@ fun HomeScreen(a: MainActivity, now: Long) = Page {
 }
 
 @Composable
-fun CountdownScreen(seconds: Int, onNow: () -> Unit, onCancel: () -> Unit) = Page {
+fun CountdownScreen(a: MainActivity, onCancel: () -> Unit) = Page {
+    var code by remember { mutableStateOf("") }
+    var wrong by remember { mutableStateOf(false) }
+    val locked = Countdown.needsCode
     Title(Store.prefs.message)
     Note(
         t("to ", "till ") + Store.recipients().joinToString { it.name } +
             if (Store.prefs.shareLocation) t(" · with location", " · med plats") else "",
     )
     Spacer(Modifier.weight(1f))
-    Title("$seconds", 110)
+    Title("${Countdown.seconds.intValue}", if (locked) 56 else 110)
     Spacer(Modifier.weight(1f))
-    BigButton(t("Send now", "Skicka nu"), Red, onClick = onNow)
-    BigButton(t("Cancel", "Avbryt"), onClick = onCancel)
+    if (locked) {
+        if (wrong) Note(t("Wrong code", "Fel kod"), Bad) else Note(t("Your code stops it", "Din kod stoppar"))
+        Keypad(code) { edit -> code = edit(code); wrong = false }
+        BigButton(t("Stop", "Stoppa"), Green) {
+            if (code.length >= 4) {
+                if (Outgoing.stopCountdown(a, code) == CodeResult.WRONG) {
+                    wrong = true
+                    code = ""
+                } else a.stopped()
+            }
+        }
+    }
+    BigButton(t("Send now", "Skicka nu"), Red) { a.send() }
+    if (!locked) BigButton(t("Cancel", "Avbryt"), onClick = onCancel)
 }
 
 private fun describe(x: Target, mine: Pos?): Pair<String, Color> {
@@ -141,14 +156,15 @@ fun SentScreen(a: MainActivity, now: Long) = Page {
 
 /** Digits only, so that it works fast and under stress. */
 @Composable
-fun Keypad(code: String, change: (String) -> Unit) {
+fun Keypad(code: String, change: ((String) -> String) -> Unit) {
     Title("●".repeat(code.length).ifEmpty { " " }, 30)
     listOf("123", "456", "789", " 0⌫").forEach { row ->
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             row.forEach { key ->
                 if (key == ' ') Spacer(Modifier.weight(1f))
                 else BigButton("$key", modifier = Modifier.weight(1f), size = 24) {
-                    change(if (key == '⌫') code.dropLast(1) else (code + key).take(8))
+                    // An edit, not a new value: two quick presses must not overwrite each other.
+                    change { if (key == '⌫') it.dropLast(1) else (it + key).take(8) }
                 }
             }
         }
@@ -164,7 +180,7 @@ fun CodeScreen(a: MainActivity) = Page {
     Title(t("Enter your code", "Ange din kod"))
     if (wrong) Note(t("Wrong code", "Fel kod"), Bad)
     Spacer(Modifier.weight(1f))
-    Keypad(code) { code = it; wrong = false }
+    Keypad(code) { edit -> code = edit(code); wrong = false }
     BigButton("OK", Green) {
         if (code.length >= 4) {
             if (Outgoing.code(a, code) == CodeResult.WRONG) {
@@ -177,9 +193,9 @@ fun CodeScreen(a: MainActivity) = Page {
 }
 
 @Composable
-fun DoneScreen(close: () -> Unit) = Page {
+fun DoneScreen(text: String, close: () -> Unit) = Page {
     Spacer(Modifier.weight(1f))
-    Title(t("Everyone was told you're OK", "Alla har fått veta att du är OK"))
+    Title(text)
     Spacer(Modifier.weight(1f))
     BigButton(t("Done", "Klar"), onClick = close)
 }

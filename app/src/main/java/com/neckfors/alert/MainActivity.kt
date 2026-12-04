@@ -5,7 +5,6 @@ import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import android.os.Bundle
-import android.os.CountDownTimer
 import android.os.SystemClock
 import android.view.WindowManager
 import androidx.activity.ComponentActivity
@@ -24,7 +23,8 @@ import kotlinx.coroutines.delay
 sealed interface Route {
     data object Welcome : Route
     data object Home : Route
-    data object Countdown : Route
+    data object Counting : Route
+    data object Stopped : Route
     data object Sent : Route
     data object Code : Route
     data object Done : Route
@@ -51,9 +51,6 @@ sealed interface Route {
 class MainActivity : ComponentActivity() {
     private val stack = mutableStateListOf<Route>()
     val route get() = stack.last()
-    private var seconds by mutableIntStateOf(0)
-    private var timer: CountDownTimer? = null
-    private var deadline = 0L
 
     /** Redraws permission rows after returning from a settings page. */
     var resumes by mutableIntStateOf(0)
@@ -62,14 +59,16 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         stack.add(Route.Home)
+        Countdown.finished = { if (route == Route.Counting) { if (Outgoing.visible == null) home() else sent() } }
         if (savedInstanceState == null) launched(intent) else restore(savedInstanceState)
         setContent { Content() }
     }
 
     override fun onSaveInstanceState(outState: Bundle) {
         super.onSaveInstanceState(outState)
-        outState.putBoolean(COUNTING, route == Route.Countdown)
-        outState.putLong(DEADLINE, deadline)
+        outState.putBoolean(COUNTING, route == Route.Counting)
+        outState.putBoolean(NEEDS_CODE, Countdown.needsCode)
+        outState.putLong(DEADLINE, Countdown.deadline)
     }
 
     /**
@@ -77,8 +76,12 @@ class MainActivity : ComponentActivity() {
      * countdown continues where it was. One that ran out long ago (process killed) is dropped.
      */
     private fun restore(state: Bundle) {
-        val left = state.getLong(DEADLINE) - SystemClock.elapsedRealtime()
-        if (state.getBoolean(COUNTING) && left > -10_000 && canSend()) startCountdown(left.coerceAtLeast(1)) else home()
+        if (Countdown.running) return reset(Route.Counting)
+        val saved = state.getLong(DEADLINE)
+        val left = saved - SystemClock.elapsedRealtime()
+        // The same deadline still known here means it has already sent or been stopped.
+        val lost = state.getBoolean(COUNTING) && saved != Countdown.deadline
+        if (lost && left > -10_000 && canSend()) startCountdown(left.coerceAtLeast(1), state.getBoolean(NEEDS_CODE)) else home()
     }
 
     override fun onNewIntent(intent: Intent) {
@@ -93,7 +96,7 @@ class MainActivity : ComponentActivity() {
     }
 
     override fun onDestroy() {
-        timer?.cancel()
+        if (!Countdown.needsCode) Countdown.stop()
         super.onDestroy()
     }
 
@@ -104,6 +107,8 @@ class MainActivity : ComponentActivity() {
         val fromHistory = intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY != 0
         val what = if (fromHistory) QUIET else intent.getStringExtra(WHAT)
         val number = intent.getStringExtra("number").orEmpty()
+        // Nothing gets past a countdown that needs a code: not the other icon, not a notification.
+        if (Countdown.running && Countdown.needsCode) return reset(Route.Counting)
         when {
             what == FOLLOW -> reset(Route.Home, Route.Follow(number))
             what == WHERE -> reset(Route.Home, Route.Where(number, intent.getStringExtra("id").orEmpty()))
@@ -112,7 +117,7 @@ class MainActivity : ComponentActivity() {
             Outgoing.visible != null -> reset(Route.Sent)
             what == SEND && canSend() -> startCountdown()
             what == null && !fromSettingsIcon(intent) && mayAlertOnOpen() ->
-                startCountdown(if (Store.prefs.onOpen == "send") 0 else Store.prefs.countdown * 1000L)
+                if (Store.prefs.onOpen == "send") startCountdown(0) else startCountdown(OPEN_COUNTDOWN, needsCode = true)
             else -> home()
         }
     }
@@ -128,7 +133,7 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun reset(vararg routes: Route) {
-        timer?.cancel()
+        if (!Countdown.needsCode) Countdown.stop()
         stack.clear()
         stack.addAll(routes)
         lockScreen()
@@ -148,33 +153,26 @@ class MainActivity : ComponentActivity() {
     fun tab(next: Route) = if (next == Route.Home) reset(Route.Home) else reset(Route.Home, next)
     fun sent() = reset(Route.Sent)
     fun done() = reset(Route.Done)
+    fun stopped() = reset(Route.Stopped)
 
     private fun lockScreen() {
         val r = route
-        showOverLockScreen(r == Route.Countdown || r == Route.Sent || r == Route.Done || (r == Route.Code && Outgoing.visible != null))
-        val dim = Store.prefs.discreet && (r == Route.Countdown || r == Route.Sent)
+        showOverLockScreen(r == Route.Counting || r == Route.Stopped || r == Route.Sent || r == Route.Done || (r == Route.Code && Outgoing.visible != null))
+        val dim = Store.prefs.discreet && (r == Route.Counting || r == Route.Sent)
         window.attributes = window.attributes.apply {
             screenBrightness = if (dim) 0.02f else WindowManager.LayoutParams.BRIGHTNESS_OVERRIDE_NONE
         }
     }
 
-    fun startCountdown(millis: Long = Store.prefs.countdown * 1000L) {
-        reset(Route.Countdown)
+    fun startCountdown(millis: Long = Store.prefs.countdown * 1000L, needsCode: Boolean = false) {
+        reset(Route.Counting)
         if (millis <= 0) return send()
-        deadline = SystemClock.elapsedRealtime() + millis
-        seconds = ((millis + 999) / 1000).toInt()
         if (!Store.prefs.discreet) buzz(this, longArrayOf(0, 80))
-        timer = object : CountDownTimer(millis, 200) {
-            override fun onTick(left: Long) {
-                seconds = ((left + 999) / 1000).toInt()
-            }
-
-            override fun onFinish() = send()
-        }.start()
+        Countdown.start(this, millis, needsCode)
     }
 
     fun send(alert: Boolean = true) {
-        timer?.cancel()
+        Countdown.stop()
         if (!canSend()) return go(Route.Permissions)
         Outgoing.start(this, alert)
         if (Outgoing.visible == null) home() else sent()
@@ -202,14 +200,20 @@ class MainActivity : ComponentActivity() {
                 if (route == Route.Sent) autoCall()
             }
         }
-        BackHandler { if (route == Route.Countdown) finishAndRemoveTask() else back() }
+        BackHandler {
+            when {
+                route != Route.Counting -> back()
+                !Countdown.needsCode -> finishAndRemoveTask()
+            }
+        }
         when (val r = route) {
             Route.Welcome -> WelcomeScreen(this)
             Route.Home -> if (Store.unknown != null) UnknownScreen(this) else HomeScreen(this, now)
-            Route.Countdown -> CountdownScreen(seconds, onNow = { send() }, onCancel = { timer?.cancel(); home() })
+            Route.Counting -> CountdownScreen(this, onCancel = { Countdown.stop(); home() })
+            Route.Stopped -> DoneScreen(t("Cancelled. Nothing was sent.", "Avbrutet. Inget skickades.")) { home(); finishAndRemoveTask() }
             Route.Sent -> SentScreen(this, now)
             Route.Code -> CodeScreen(this)
-            Route.Done -> DoneScreen { home(); finishAndRemoveTask() }
+            Route.Done -> DoneScreen(t("Everyone was told you're OK", "Alla har fått veta att du är OK")) { home(); finishAndRemoveTask() }
             is Route.Follow -> FollowScreen(this, r.number, now)
             is Route.Where -> WhereScreen(this, r.number, r.id)
             Route.People -> PeopleScreen(this)
@@ -237,6 +241,8 @@ class MainActivity : ComponentActivity() {
         const val WHERE = "where"
         private const val SETTINGS_ICON = ".SettingsIcon"
         private const val COUNTING = "counting"
+        private const val NEEDS_CODE = "needsCode"
+        private const val OPEN_COUNTDOWN = 10_000L
         private const val DEADLINE = "deadline"
 
         fun intent(c: Context, what: String, number: String = ""): Intent =

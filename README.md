@@ -3,8 +3,9 @@
 Send an alert with your location to people you trust, by ordinary text message. Android, free, no
 account and no server. The receiving phone shows the name it has saved for you.
 
-Pick people from your contacts. Once set up, tapping the **Alert** icon sends at once and three buzzes
-confirm it; use the **Alert settings** icon to open without sending.
+Pick people from your contacts. Once set up, tapping the **Alert** icon sends after 10 seconds unless
+you enter your code (or at once, if you choose that under Quick triggers), and three buzzes confirm it.
+Use the **Alert settings** icon to open without sending.
 
 > **No guarantee.** This app may fail or contain errors. Texts can be delayed or lost, and the phone
 > can stop the app. Do not rely on it for your safety. In an emergency, call 112 or your local number.

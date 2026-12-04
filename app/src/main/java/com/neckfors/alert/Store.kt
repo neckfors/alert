@@ -160,8 +160,8 @@ class Prefs(val o: JSONObject) {
     var shareLocation: Boolean get() = o.optBoolean("shareLocation", true); set(v) = set("shareLocation", v)
     var autoCall: Int get() = o.optInt("autoCall", 0); set(v) = set("autoCall", v)
     var discreet: Boolean get() = o.optBoolean("discreet"); set(v) = set("discreet", v)
-    /** What a tap on the app icon does: "send" at once, "count" down first, or "none". */
-    var onOpen: String get() = o.optString("onOpen", "send"); set(v) = set("onOpen", v)
+    /** What a tap on the app icon does: "count" down until a code stops it, "send" at once, or "none". */
+    var onOpen: String get() = o.optString("onOpen", "count"); set(v) = set("onOpen", v)
     var lockButton: Boolean get() = o.optBoolean("lockButton", true); set(v) = set("lockButton", v)
     var shake: Boolean get() = o.optBoolean("shake"); set(v) = set("shake", v)
     var interval: Int get() = o.optInt("interval", 4); set(v) = set("interval", v)

@@ -70,6 +70,37 @@ object Outgoing {
         return result
     }
 
+    /** A code typed before anything was sent. As with [code], the screen treats REAL and HELP alike. */
+    fun stopCountdown(c: Context, code: String): CodeResult {
+        val result = Codes.check(code, Store.salt, Store.realCode, Store.helpCode)
+        if (result == CodeResult.WRONG) return result
+        Countdown.stop()
+        Store.log(t("You stopped an alert before it was sent", "Du stoppade ett larm innan det skickades"), t("With code", "Med kod"))
+        if (result == CodeResult.HELP) forceUnsent(c)
+        return result
+    }
+
+    /**
+     * The help code during the countdown. A real stop sends nothing, so nothing may show up in the
+     * messaging app here: the others are told by data texts only.
+     */
+    private fun forceUnsent(c: Context) {
+        val to = Store.recipients()
+        if (to.isEmpty()) return
+        val now = System.currentTimeMillis()
+        val s = Session(newId(), true, now, Store.prefs.message)
+        s.share = true
+        s.forced = true
+        s.lastSent = now
+        s.targets.addAll(to.map { Target(it.number, it.name, it.hasApp) })
+        Store.session = s
+        Store.save()
+        val wire = Wire(Kind.CANCEL, s.id, t("I'm OK now.", "Jag är OK nu."), extra = CancelMarker.make(s.id, true))
+        s.targets.filter { it.hasApp }.forEach { transmit(c, it.number, wire, hidden = true) }
+        update(c)
+        GuardService.refresh(c)
+    }
+
     private fun cancel(c: Context) {
         val s = Store.session ?: return
         val wire = Wire(

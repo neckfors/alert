@@ -13,7 +13,7 @@ anyone can download it or build their own copy.
 
 ## Decisions
 
-- Name: Alert, version 1.1, package `com.neckfors.alert`.
+- Name: Alert, version 1.2, package `com.neckfors.alert`.
 - Native Android (Kotlin, Jetpack Compose), min Android 8. A web app cannot send or receive texts
   on its own, so there is no PWA or iPhone version.
 - Everything goes over ordinary SMS between the phones. The operator may charge for texts.
@@ -21,9 +21,15 @@ anyone can download it or build their own copy.
   saved for the sender. Nobody types their own name; an unknown sender shows as a number.
 - People are added only by picking them from the phone's contacts. Contacts access is optional and
   only used to show their photos.
-- Tapping the Alert icon sends the alert at once, so it works from a pocket without looking. This can
-  be changed to a countdown or nothing. A second icon, "Alert settings", never sends. Opening the app
-  within 10 minutes of receiving an alert does not send one back.
+- Tapping the Alert icon starts a 10 second countdown with the code keypad, then sends, so it works
+  from a pocket without looking. Under Quick triggers this can be changed to send at once, or nothing.
+  A second icon, "Alert settings", never sends. Opening the app within 10 minutes of receiving an
+  alert does not send one back.
+- Only a code stops that countdown: there is no Cancel button, and Back, reopening the app or swiping
+  it away do not stop it. Your own code sends nothing. The help code shows the same "Cancelled.
+  Nothing was sent." screen, but tells the others by hidden data text that you were forced and keeps
+  sending your location. Nothing visible is texted, as a real stop texts nothing.
+- Countdowns from the big button, widget, tile, shake and lock screen button keep a plain Cancel.
 - Three buzzes tell the sender that the first text has left the phone (not in discreet mode, and
   never after the help code).
 - Location is shared by text and keeps going until the sender stops it with a code.
@@ -70,6 +76,9 @@ that it cannot be seen on the sender's screen.
 - After the help code, the phone may still show Android's location indicator, and with both the lock
   screen button and shake turned off, a "Ready to alert" notification remains.
 - The "I'm OK now." text is visible in the sender's messaging app.
+- The help code during the countdown reaches the others only by data text. If the operator drops
+  those, nobody hears anything.
+- Force stop, or turning the phone off, ends a countdown.
 - "No answer: call first person" works only while the alert page is open.
 - An installer's "Open" button counts as tapping the Alert icon: once set up, it sends.
 - A freshly installed or force-stopped app receives nothing until it has been opened once.
@@ -80,7 +89,9 @@ that it cannot be seen on the sender's screen.
 
 Checked on an Android emulator: setup, sending, live position, replies, both cancel codes, incoming
 alarm with the screen off, forced cancel on the receiving side, adding from contacts with a photo,
-sending on opening, the quiet settings icon and the three buzzes (as logged by Android). Receiving data texts, texting
+sending on opening (after the countdown and at once), stopping the countdown with either code, that
+Back, reopening and swiping away do not stop it, the quiet settings icon and the three buzzes (as
+logged by Android). Receiving data texts, texting
 between real phones and the hardware triggers are not yet checked.
 
 ## Build
