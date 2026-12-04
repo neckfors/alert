@@ -1,0 +1,285 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Alert app mockup</title>
+<style>
+body{margin:0;background:#0b0b0d;color:#eee;font:15px/1.4 system-ui,sans-serif;display:flex;flex-direction:column;align-items:center;gap:8px;padding:20px 12px}
+h1{font-size:18px;margin:34px 0 0;color:#fff}h2{font-size:14px;color:#aaa;font-weight:500;margin:16px 0 0;text-align:center;max-width:340px}
+.p{width:320px;min-height:620px;background:#16171b;border:1px solid #333;border-radius:34px;padding:22px 16px;box-sizing:border-box;display:flex;flex-direction:column;gap:9px}
+.c{text-align:center}.m{color:#999;font-size:12.5px}.grow{flex:1}
+.t{font-size:22px;font-weight:700}.xl{font-size:34px;font-weight:800;line-height:1.15}.num{font-size:104px;font-weight:700;line-height:1}
+.s{color:#8ab4f8;font-size:12px;font-weight:700;text-transform:uppercase;margin-top:6px}
+.b{border-radius:16px;background:#2e3038;padding:13px;text-align:center;font-weight:600}
+.red{background:#d32f2f}.orange{background:#e65100}.green{background:#2e7d32}.line{background:none;border:1px solid #fff8}.white{background:#fff;color:#7f1111}
+.huge{padding:34px 13px;font-size:26px;border-radius:24px}
+.two{display:flex;gap:9px}.two .b{flex:1}
+.row{display:flex;justify-content:space-between;align-items:center;gap:8px;background:#202127;border-radius:12px;padding:9px 12px}
+.row .m{display:block}.v{color:#bbb;font-size:13px;text-align:right}
+.ok{color:#81c784}.wait{color:#ffb74d}.no{color:#ff8a80}
+.on,.off{flex:none;width:36px;height:20px;border-radius:10px;background:#2e7d32;position:relative}
+.on:after,.off:after{content:"";position:absolute;top:2px;right:2px;width:16px;height:16px;border-radius:50%;background:#fff}
+.off{background:#555}.off:after{right:auto;left:2px}
+.share{display:flex;justify-content:space-between;align-items:center;background:#0d47a1;border-radius:12px;padding:8px 12px;font-size:13px}
+.share b{background:#fff;color:#0d47a1;border-radius:9px;padding:6px 12px}
+.map{position:relative;height:170px;border-radius:14px;overflow:hidden;background:#2b3a33 repeating-linear-gradient(0deg,transparent 0 44px,#56685f 44px 50px)}
+.map:before{content:"";position:absolute;inset:0;background:repeating-linear-gradient(90deg,transparent 0 62px,#56685f 62px 68px)}
+.pin,.me,.dot{position:absolute;border-radius:50%}
+.pin{left:56%;top:42%;width:18px;height:18px;background:#ff3d3d;border:3px solid #fff;box-shadow:0 0 0 12px #ff3d3d40}
+.me{left:16%;top:76%;width:12px;height:12px;background:#2196f3;border:3px solid #fff}
+.dot{width:7px;height:7px;background:#ff8a80}
+.tall{height:330px}
+.tabs{display:flex;justify-content:space-around;border-top:1px solid #333;padding-top:10px;color:#888;font-size:13px}
+.tabs b{color:#fff}
+.alarm{background:#7f1111}.mild{background:#8a3d00}.lock{background:linear-gradient(#1b2436,#0c0f16)}
+.note{background:#2a2c34;border-radius:18px;padding:11px 13px;font-size:13px}
+.act{display:flex;gap:20px;margin-top:8px;color:#8ab4f8;font-weight:700}
+.field{border:1px solid #666;border-radius:10px;padding:9px 12px}
+.pad{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}.pad .b{font-size:24px;padding:12px}
+.dots{font-size:30px;letter-spacing:14px}.forced{background:#000;border-color:#ff3d3d}
+</style></head><body>
+
+<h1>First start</h1>
+<h2>1. Welcome and permissions</h2>
+<div class="p">
+ <div class="t">Alert</div><div class="m">Send and receive alerts by text message. No account, no server.</div>
+ <div class="s">Your name (shown on their phone)</div><div class="field">Anna</div>
+ <div class="s">Allow</div>
+ <div class="row"><span>Text messages<span class="m">Send and receive alerts</span></span><span class="ok">OK</span></div>
+ <div class="row"><span>Location, "all the time"<span class="m">Only used while you share</span></span><span class="no">Fix</span></div>
+ <div class="row"><span>Notifications</span><span class="ok">OK</span></div>
+ <div class="row"><span>Show over lock screen</span><span class="no">Fix</span></div>
+ <div class="row"><span>Override Do Not Disturb</span><span class="no">Fix</span></div>
+ <div class="row"><span>Battery: unrestricted</span><span class="no">Fix</span></div>
+ <div class="row"><span>Contacts<span class="m">Pick people, show names</span></span><span class="ok">OK</span></div>
+ <div class="row"><span>Cancel codes<span class="m">Needed before you can send</span></span><span class="no">Set</span></div>
+ <div class="grow"></div><div class="b green">Add people</div>
+</div>
+
+<h1>Sending</h1>
+<h2>2. Home: one alert, one big button</h2>
+<div class="p">
+ <div class="grow"></div>
+ <div class="b red huge" style="padding:90px 13px;font-size:34px">COME NOW</div>
+ <div class="grow"></div>
+ <div class="b">Only share location</div>
+ <div class="grow"></div>
+ <div class="row"><span>Alerts go to<span class="m">Erik, Maria, Johan</span></span><span class="v">Change</span></div>
+ <div class="tabs"><b>Alert</b><span>People</span><span>History</span><span>Settings</span></div>
+</div>
+
+<h2>3. Countdown</h2>
+<div class="p c">
+ <div class="t">COME NOW</div><div class="m">to Erik, Maria, Johan · with location</div>
+ <div class="grow"></div><div class="num">3</div><div class="grow"></div>
+ <div class="b red">Send now</div><div class="b">Cancel</div>
+</div>
+
+<h2>4. Sent: who answered, live location, add a quick note</h2>
+<div class="p">
+ <div class="share"><span>● Sharing location · 12 min</span><b>Stop</b></div>
+ <div class="c t ok">Erik is coming</div>
+ <div class="row"><span>Erik<span class="m">"I'm coming" · 14:03 · about 6 min</span></span><span class="v">Call</span></div>
+ <div class="row"><span>Maria<span class="m wait">Delivered, no answer</span></span><span class="v">Call</span></div>
+ <div class="row"><span>Johan<span class="m no">Not delivered</span></span><span class="v">Retry</span></div>
+ <div class="map"><i class="pin"></i></div>
+ <div class="s">Send a quick note</div>
+ <div class="two"><div class="b">I'm inside</div><div class="b">Don't call</div><div class="b">Write…</div></div>
+ <div class="grow"></div>
+ <div class="b red">Alert again</div>
+ <div class="b green">I'm OK (needs code)</div>
+</div>
+
+<h2>5. "I'm OK" or "Stop": your code is required. No fingerprint, since a finger can be forced</h2>
+<div class="p c">
+ <div class="grow"></div><div class="t">Enter your code</div><div class="dots">●●○○</div><div class="grow"></div>
+ <div class="pad"><div class="b">1</div><div class="b">2</div><div class="b">3</div><div class="b">4</div><div class="b">5</div><div class="b">6</div><div class="b">7</div><div class="b">8</div><div class="b">9</div><div></div><div class="b">0</div><div class="b">⌫</div></div>
+ <div class="b line">Back</div>
+</div>
+
+<h2>6. After either code: exactly the same. Your code stops sharing, the help code secretly continues</h2>
+<div class="p c">
+ <div class="grow"></div><div class="t">Everyone was told you're OK</div><div class="grow"></div>
+ <div class="b">Done</div>
+</div>
+
+<h1>Receiving</h1>
+<h2>7. Alert: full screen, rings through silent, shows who sent it</h2>
+<div class="p alarm c">
+ <div class="m" style="color:#fff">ALERT · 14:02</div>
+ <div class="xl">Anna</div><div class="t">COME NOW</div>
+ <div class="map"><i class="pin"></i><i class="me"></i></div>
+ <div class="m" style="color:#fdd">1.2 km away · position 5 s old</div>
+ <div class="grow"></div>
+ <div class="b white huge">I'm coming</div>
+ <div class="two"><div class="b line">Call Anna</div><div class="b line">Can't come</div></div>
+ <div class="b line">Silence sound</div>
+</div>
+
+<h2>8. Help code was used: others get this. The sender's phone shows nothing</h2>
+<div class="p forced c">
+ <div class="m no">FORCED CANCEL · 14:09</div><div class="xl no">Anna is in danger</div>
+ <div class="t">Do NOT call or text</div><div class="m">Someone made Anna cancel. Go there or call 112.</div>
+ <div class="map"><i class="pin"></i><i class="me"></i></div>
+ <div class="m">Still tracking · position 20 s old</div><div class="grow"></div>
+ <div class="b red huge">Call 112</div><div class="b">Directions</div><div class="b line">Silence sound</div>
+</div>
+
+<h2>9. Phone switched off, app removed or no signal during an alert</h2>
+<div class="p alarm c">
+ <div class="grow"></div><div class="xl">Lost contact with Anna</div><div class="m" style="color:#fff">No update for 10 minutes. Last position 14:12, battery 61 %.</div>
+ <div class="map"><i class="pin" style="background:#888;box-shadow:none"></i><i class="me"></i></div><div class="grow"></div>
+ <div class="b white">Directions to last position</div><div class="two"><div class="b line">Call Anna</div><div class="b line">Call 112</div></div>
+</div>
+
+<h2>10. Live map: after answering</h2>
+<div class="p">
+ <div class="share" style="background:#2e7d32"><span>Anna knows you're coming</span></div>
+ <div class="t">Anna</div>
+ <div class="map tall"><i class="pin"></i><i class="me"></i><i class="dot" style="left:44%;top:47%"></i><i class="dot" style="left:35%;top:51%"></i><i class="dot" style="left:27%;top:55%"></i></div>
+ <div class="row"><span>Updated 20 s ago<span class="m">Battery 34 % · accuracy 10 m</span></span><span class="v">Ask for update</span></div>
+ <div class="row"><span>Also coming<span class="m">Maria</span></span></div>
+ <div class="grow"></div>
+ <div class="b green">Directions</div>
+ <div class="two"><div class="b">Call Anna</div><div class="b">I've arrived</div></div>
+</div>
+
+<h2>11. Cancelled with the real code</h2>
+<div class="p c">
+ <div class="grow"></div><div class="t ok">Anna is OK</div><div class="m">Cancelled with Anna's code 14:09.</div><div class="grow"></div>
+ <div class="b">Show map</div><div class="b">Call Anna</div><div class="b green">Close</div>
+</div>
+
+<h2>12. Notifications on the lock screen</h2>
+<div class="p lock">
+ <div class="c num" style="font-size:56px;margin:20px 0">14:09</div>
+ <div class="note"><b>Sharing your location</b><br>with Erik, Maria · 12 min<div class="act"><span>Stop (code)</span><span>Open</span></div></div>
+ <div class="note"><b>Ready to alert</b><br>Send without unlocking<div class="act"><span class="no">COME NOW</span></div></div>
+ <div class="note"><b>Missed alert from Anna</b><br>Come now · 13:12<div class="act"><span>Call</span><span>I'm coming</span></div></div>
+ <div class="note"><b>Erik is coming</b><br>about 6 min</div>
+ <div class="note"><b class="no">Alert to Johan not sent</b><br>No signal<div class="act"><span>Retry</span><span>Call</span></div></div>
+</div>
+
+<h2>13. Someone new sends you an alert</h2>
+<div class="p c">
+ <div class="grow"></div><div class="t">070-000 00 09</div><div class="m">sent you an alert, but isn't in your list.<br>Nothing rings until you allow it.</div><div class="grow"></div>
+ <div class="b green">Allow and add</div><div class="b">Ignore</div><div class="b line no">Block</div>
+</div>
+
+<h1>People</h1>
+<h2>14. People and groups</h2>
+<div class="p">
+ <div class="t">People</div>
+ <div class="row"><span>Erik<span class="m">Gets my alerts · can alarm me</span></span><span class="v">›</span></div>
+ <div class="row"><span>Maria<span class="m">Gets my alerts · can alarm me</span></span><span class="v">›</span></div>
+ <div class="row"><span>Johan<span class="m">Gets my alerts · no app (text only)</span></span><span class="v">›</span></div>
+ <div class="s">Groups</div>
+ <div class="row"><span>Family<span class="m">Erik, Maria</span></span><span class="v">›</span></div>
+ <div class="row"><span>Colleagues<span class="m">Johan</span></span><span class="v">›</span></div>
+ <div class="grow"></div>
+ <div class="two"><div class="b green">+ Person</div><div class="b">+ Group</div></div>
+ <div class="b line">Invite: text them the download link</div>
+ <div class="tabs"><span>Alert</span><b>People</b><span>History</span><span>Settings</span></div>
+</div>
+
+<h2>15. One person</h2>
+<div class="p">
+ <div class="t">Erik</div><div class="m">070-000 00 01</div>
+ <div class="row"><span>Gets my alerts</span><i class="on"></i></div>
+ <div class="row"><span>Can alarm me</span><i class="on"></i></div>
+ <div class="row"><span>Loud even on silent</span><i class="on"></i></div>
+ <div class="row"><span>May ask for my location<span class="m">Answered without me tapping</span></span><i class="off"></i></div>
+ <div class="row"><span>Alarm sound</span><span class="v">Siren ›</span></div>
+ <div class="grow"></div>
+ <div class="b">Send test alert</div><div class="b">Where are you?</div><div class="b line no">Remove</div>
+</div>
+
+<h1>History</h1>
+<h2>16. History</h2>
+<div class="p">
+ <div class="t">History</div>
+ <div class="s">Today</div>
+ <div class="row"><span>You: come now<span class="m">14:02 · Erik came · cancelled 14:09</span></span><span class="v">Map ›</span></div>
+ <div class="row"><span>Anna: come now<span class="m">11:30 · you answered in 1 min</span></span><span class="v">›</span></div>
+ <div class="s">Yesterday</div>
+ <div class="row"><span>Maria: test alert<span class="m">18:00</span></span><span class="v">›</span></div>
+ <div class="grow"></div><div class="b line">Clear history</div>
+ <div class="tabs"><span>Alert</span><span>People</span><b>History</b><span>Settings</span></div>
+</div>
+
+<h1>Settings</h1>
+<h2>17. Settings</h2>
+<div class="p">
+ <div class="t">Settings</div>
+ <div class="row"><span>My alert<span class="m">Text, who, countdown</span></span><span class="v">›</span></div>
+ <div class="row"><span>Quick triggers<span class="m">Side button, widget, tile</span></span><span class="v">›</span></div>
+ <div class="row"><span>Cancel codes<span class="m">Your code and help code</span></span><span class="v">›</span></div>
+ <div class="row"><span>Location sharing</span><span class="v">›</span></div>
+ <div class="row"><span>Incoming alarm<span class="m">Sound, volume, flash</span></span><span class="v">›</span></div>
+ <div class="row"><span>Permissions<span class="m ok">All OK</span></span><span class="v">›</span></div>
+ <div class="row"><span>Language</span><span class="v">English ›</span></div>
+ <div class="row"><span>Backup<span class="m">Export or import settings</span></span><span class="v">›</span></div>
+ <div class="row"><span>About<span class="m">Version 2.0 · check for update</span></span><span class="v">›</span></div>
+ <div class="row"><span>♥ Support the author</span><span class="v">↗</span></div>
+ <div class="grow"></div>
+ <div class="tabs"><span>Alert</span><span>People</span><span>History</span><b>Settings</b></div>
+</div>
+
+<h2>18. Cancel codes</h2>
+<div class="p">
+ <div class="t">Cancel codes</div>
+ <div class="s">Your code: really cancels</div><div class="field">••••</div>
+ <div class="s">Help code: pretends to cancel</div><div class="field">••••</div>
+ <div class="m">Use the help code if someone forces you. The screen looks normal, but the others are told you're in danger and your location keeps being sent.</div>
+ <div class="row"><span>3 wrong codes<span class="m">Others are told someone is trying</span></span><i class="on"></i></div>
+ <div class="row"><span>Changing codes<span class="m">Needs your current code. Locked during an alert</span></span></div>
+ <div class="row"><span>Practise<span class="m">Try both codes, sends nothing</span></span><span class="v">›</span></div>
+ <div class="grow"></div><div class="b green">Save</div>
+</div>
+
+<h2>19. Edit the alert</h2>
+<div class="p">
+ <div class="t">My alert</div>
+ <div class="s">Message</div><div class="field">COME NOW</div>
+ <div class="row"><span>Send to</span><span class="v">Everyone ›</span></div>
+ <div class="row"><span>Countdown</span><span class="v">3 s ›</span></div>
+ <div class="row"><span>Share location</span><i class="on"></i></div>
+ <div class="row"><span>No answer: call<span class="m">First person in the list</span></span><span class="v">after 60 s ›</span></div>
+ <div class="row"><span>Discreet sending<span class="m">No sound or vibration, dim screen</span></span><i class="off"></i></div>
+ <div class="grow"></div><div class="b green">Save</div>
+</div>
+
+<h2>20. Quick triggers</h2>
+<div class="p">
+ <div class="t">Quick triggers</div>
+ <div class="row"><span>Opening the app starts<span class="m">Used by the side button</span></span><span class="v">Countdown ›</span></div>
+ <div class="row"><span>Samsung side button<span class="m">Double press: how to set it</span></span><span class="v">›</span></div>
+ <div class="row"><span>Lock screen buttons<span class="m">Permanent notification</span></span><i class="on"></i></div>
+ <div class="row"><span>Home screen widget</span><span class="v">Add ›</span></div>
+ <div class="row"><span>Quick settings tile</span><span class="v">Add ›</span></div>
+ <div class="row"><span>Shake hard to send</span><i class="off"></i></div>
+ <div class="row"><span>Bluetooth button<span class="m">Any that can open a link or app</span></span><span class="v">How ›</span></div>
+</div>
+
+<h2>21. Location sharing</h2>
+<div class="p">
+ <div class="t">Location sharing</div>
+ <div class="row"><span>Stops</span><span class="v">Only with my code</span></div>
+ <div class="row"><span>Text an update<span class="m">Also when standing still</span></span><span class="v">every 4 min ›</span></div>
+ <div class="row"><span>Remind me I'm sharing</span><span class="v">every 30 min ›</span></div>
+ <div class="row"><span>Save battery below 15 %</span><i class="on"></i></div>
+ <div class="row"><span>Send last position before battery dies</span><i class="on"></i></div>
+ <div class="m">Each update is one text per person. Android stops apps that send about 30 texts in 30 minutes, so with more people the updates come less often: about every 4 min for 3 people.</div>
+</div>
+
+<h2>22. Incoming alarm</h2>
+<div class="p">
+ <div class="t">Incoming alarm</div>
+ <div class="row"><span>Alarm sound</span><span class="v">Siren ›</span></div>
+ <div class="row"><span>Alarm volume</span><span class="v">100 % ›</span></div>
+ <div class="row"><span>Get louder gradually</span><i class="off"></i></div>
+ <div class="row"><span>Vibrate</span><i class="on"></i></div>
+ <div class="row"><span>Flash the torch</span><i class="on"></i></div>
+ <div class="row"><span>Read the alert aloud<span class="m">"Anna: come now"</span></span><i class="off"></i></div>
+ <div class="row"><span>Stop ringing after<span class="m">Then ring again in 2 min</span></span><span class="v">5 min ›</span></div>
+ <div class="grow"></div><div class="b red">Test alarm (sends nothing)</div>
+</div>
+</body></html>

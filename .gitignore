@@ -7,6 +7,5 @@ build
 local.properties
 *.apk
 *.jks
-PLAN.md
 CLAUDE.md
 NOTES.md

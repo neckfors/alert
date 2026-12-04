@@ -1,38 +1,56 @@
 package com.neckfors.storealert
 
+import android.content.Context
+import android.content.Intent
 import android.os.Build
 import android.os.Bundle
 import android.view.WindowManager
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableLongStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import kotlinx.coroutines.delay
 
-/** Full-screen alert on the receiving phone, shown over the lock screen. */
+/** Full-screen alert, shown over the lock screen. */
 class AlarmActivity : ComponentActivity() {
+    private var number by mutableStateOf("")
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         showOverLockScreen(true)
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+        number = intent.getStringExtra(NUMBER).orEmpty()
         setContent {
-            val msg = AlarmService.ringing.value
-            LaunchedEffect(msg) { if (msg == null) finish() }
-            if (msg != null) {
-                val urgent = msg == Msg.NOW
-                val color = if (urgent) DeepRed else Orange
-                Page(color) {
-                    Spacer(Modifier.weight(1f))
-                    Title("ALERT FROM THE STORE", 20)
-                    Title(if (urgent) "COME NOW" else "Come by when you can", if (urgent) 52 else 40)
-                    Note(clock(Store(this@AlarmActivity).lastAlertAt))
-                    Spacer(Modifier.weight(1f))
-                    BigButton("I'm coming", Color.White, color) { AlarmService.answer(this@AlarmActivity) }
-                    BigButton("Call her", Color.Transparent) { dial(this@AlarmActivity) }
+            Store.version.intValue
+            var now by remember { mutableLongStateOf(System.currentTimeMillis()) }
+            LaunchedEffect(Unit) {
+                while (true) {
+                    delay(1000)
+                    now = System.currentTimeMillis()
                 }
             }
+            val s = Store.following(number)
+            LaunchedEffect(s?.state) { if (s == null || s.state == InState.CANCELLED) finish() }
+            if (s != null) AlarmScreen(s, now, close = ::finish) {
+                startActivity(MainActivity.intent(this, MainActivity.FOLLOW, s.number))
+                finish()
+            }
         }
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        number = intent.getStringExtra(NUMBER).orEmpty()
+    }
+
+    companion object {
+        private const val NUMBER = "number"
+        fun intent(c: Context, number: String): Intent = Intent(c, AlarmActivity::class.java)
+            .putExtra(NUMBER, number).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
     }
 }
 

@@ -1,48 +1,74 @@
 package com.neckfors.storealert
 
 import android.Manifest
+import android.content.Context
 import android.content.Intent
-import android.content.pm.PackageManager
+import android.net.Uri
 import android.os.Bundle
 import android.os.CountDownTimer
 import android.os.SystemClock
+import android.view.WindowManager
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.mutableLongStateOf
+import androidx.compose.runtime.mutableStateListOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import kotlinx.coroutines.delay
 
-enum class Screen { SETUP, STATUS, COUNTDOWN, SENT }
+sealed interface Route {
+    data object Welcome : Route
+    data object Home : Route
+    data object Countdown : Route
+    data object Sent : Route
+    data object Code : Route
+    data object Done : Route
+    data class Follow(val number: String) : Route
+    data class Where(val number: String, val id: String) : Route
+    data object People : Route
+    data class PersonPage(val number: String) : Route
+    data class GroupPage(val name: String) : Route
+    data object History : Route
+    data class HistoryMap(val index: Int) : Route
+    data object Settings : Route
+    data object MyAlert : Route
+    data object Triggers : Route
+    data object CodeSetup : Route
+    data object Sharing : Route
+    data object Incoming : Route
+    data object Permissions : Route
+    data object Backup : Route
+}
 
 /**
- * On the sending phone, every launch (for example a double press of the side button) starts the
- * countdown. The countdown and "sent" screens work over the lock screen; setup and status do not.
+ * Only the countdown, alert, code and "OK" pages work over the lock screen.
  */
 class MainActivity : ComponentActivity() {
-    private lateinit var store: Store
-    private var screen by mutableStateOf(Screen.STATUS)
-    private var seconds by mutableIntStateOf(COUNTDOWN)
+    private val stack = mutableStateListOf<Route>()
+    val route get() = stack.last()
+    private var seconds by mutableIntStateOf(0)
     private var timer: CountDownTimer? = null
     private var deadline = 0L
 
-    /** Redraws the permission rows after returning from a settings page. */
+    /** Redraws permission rows after returning from a settings page. */
     var resumes by mutableIntStateOf(0)
         private set
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        store = Store(this)
-        Notifications.channels(this)
+        stack.add(Route.Home)
         if (savedInstanceState == null) launched(intent) else restore(savedInstanceState)
         setContent { Content() }
     }
 
     override fun onSaveInstanceState(outState: Bundle) {
         super.onSaveInstanceState(outState)
-        outState.putString(SCREEN, screen.name)
+        outState.putBoolean(COUNTING, route == Route.Countdown)
         outState.putLong(DEADLINE, deadline)
     }
 
@@ -51,14 +77,8 @@ class MainActivity : ComponentActivity() {
      * countdown continues where it was. One that ran out long ago (process killed) is dropped.
      */
     private fun restore(state: Bundle) {
-        val saved = state.getString(SCREEN)?.let(Screen::valueOf)
         val left = state.getLong(DEADLINE) - SystemClock.elapsedRealtime()
-        when {
-            !store.configured -> show(Screen.SETUP)
-            saved == Screen.COUNTDOWN && left > -STALE_MS && canSend() -> startCountdown(left.coerceAtLeast(1))
-            saved == Screen.SENT -> show(Screen.SENT)
-            else -> show(Screen.STATUS)
-        }
+        if (state.getBoolean(COUNTING) && left > -10_000 && canSend()) startCountdown(left.coerceAtLeast(1)) else home()
     }
 
     override fun onNewIntent(intent: Intent) {
@@ -69,6 +89,7 @@ class MainActivity : ComponentActivity() {
     override fun onResume() {
         super.onResume()
         resumes++
+        GuardService.refresh(this)
     }
 
     override fun onDestroy() {
@@ -76,83 +97,137 @@ class MainActivity : ComponentActivity() {
         super.onDestroy()
     }
 
-    private fun canSend() = checkSelfPermission(Manifest.permission.SEND_SMS) == PackageManager.PERMISSION_GRANTED
+    fun canSend() = Store.ready && granted(Manifest.permission.SEND_SMS)
 
     private fun launched(intent: Intent) {
         // Reopening from the recent apps list must not send anything.
         val fromHistory = intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY != 0
-        val quiet = fromHistory || intent.getBooleanExtra(NO_COUNTDOWN, false)
+        val what = if (fromHistory) QUIET else intent.getStringExtra(WHAT)
+        val number = intent.getStringExtra("number").orEmpty()
         when {
-            !store.configured -> show(Screen.SETUP)
-            store.role == Role.SENDER && !quiet && canSend() -> startCountdown()
-            store.role == Role.SENDER && !fromHistory && quiet && store.sentAt > 0 -> show(Screen.SENT)
-            else -> show(Screen.STATUS)
+            what == FOLLOW -> reset(Route.Home, Route.Follow(number))
+            what == WHERE -> reset(Route.Home, Route.Where(number, intent.getStringExtra("id").orEmpty()))
+            !Store.ready -> reset(Route.Welcome)
+            what == CODE -> reset(Route.Home, Route.Code)
+            Outgoing.visible != null -> reset(Route.Sent)
+            what == SEND && canSend() -> startCountdown()
+            what == null && Store.prefs.openStarts && canSend() -> startCountdown()
+            else -> home()
         }
     }
 
-    private fun show(next: Screen) {
-        if (next != Screen.COUNTDOWN) timer?.cancel()
-        screen = next
-        showOverLockScreen(next == Screen.COUNTDOWN || next == Screen.SENT)
+    private fun reset(vararg routes: Route) {
+        timer?.cancel()
+        stack.clear()
+        stack.addAll(routes)
+        lockScreen()
     }
 
-    private fun startCountdown(millis: Long = COUNTDOWN * 1000L) {
-        timer?.cancel()
+    fun go(next: Route) {
+        stack.add(next)
+        lockScreen()
+    }
+
+    fun back() {
+        if (stack.size > 1) stack.removeAt(stack.lastIndex) else if (route != Route.Home && Store.ready) return home() else finish()
+        lockScreen()
+    }
+
+    fun home() = reset(if (!Store.ready) Route.Welcome else Route.Home)
+    fun tab(next: Route) = if (next == Route.Home) reset(Route.Home) else reset(Route.Home, next)
+    fun sent() = reset(Route.Sent)
+    fun done() = reset(Route.Done)
+
+    private fun lockScreen() {
+        val r = route
+        showOverLockScreen(r == Route.Countdown || r == Route.Sent || r == Route.Done || (r == Route.Code && Outgoing.visible != null))
+        val dim = Store.prefs.discreet && (r == Route.Countdown || r == Route.Sent)
+        window.attributes = window.attributes.apply {
+            screenBrightness = if (dim) 0.02f else WindowManager.LayoutParams.BRIGHTNESS_OVERRIDE_NONE
+        }
+    }
+
+    fun startCountdown(millis: Long = Store.prefs.countdown * 1000L) {
+        reset(Route.Countdown)
+        if (millis <= 0) return send()
         deadline = SystemClock.elapsedRealtime() + millis
         seconds = ((millis + 999) / 1000).toInt()
-        show(Screen.COUNTDOWN)
-        if (millis == COUNTDOWN * 1000L) buzz(this, longArrayOf(0, 80))
+        if (!Store.prefs.discreet) buzz(this, longArrayOf(0, 80))
         timer = object : CountDownTimer(millis, 200) {
             override fun onTick(left: Long) {
                 seconds = ((left + 999) / 1000).toInt()
             }
 
-            override fun onFinish() = send(Msg.SOON)
+            override fun onFinish() = send()
         }.start()
     }
 
-    private fun send(msg: Msg) {
+    fun send(alert: Boolean = true) {
         timer?.cancel()
-        if (!canSend()) return show(Screen.STATUS)
-        sendSms(this, msg)
-        show(Screen.SENT)
+        if (!canSend()) return go(Route.Permissions)
+        Outgoing.start(this, alert)
+        if (Outgoing.visible == null) home() else sent()
+    }
+
+    /** Calls the first person if nobody has answered in time. Needs the sent page to be open. */
+    fun autoCall() {
+        val s = Outgoing.visible ?: return
+        val wait = Store.prefs.autoCall
+        if (wait == 0 || !s.alert || s.autoCalled || System.currentTimeMillis() - s.startedAt < wait * 1000L) return
+        if (s.targets.any { it.state >= TargetState.COMING } || !granted(Manifest.permission.CALL_PHONE)) return
+        s.autoCalled = true
+        Store.save()
+        startActivity(Intent(Intent.ACTION_CALL, Uri.fromParts("tel", s.targets.first().number, null)))
     }
 
     @Composable
     private fun Content() {
         Store.version.intValue // redraw when stored values change
-        when (screen) {
-            Screen.SETUP -> SetupScreen(store) { show(Screen.STATUS) }
-            Screen.STATUS -> StatusScreen(this, store, onSettings = { show(Screen.SETUP) }, onAlert = { startCountdown() })
-            Screen.COUNTDOWN -> {
-                BackHandler { cancel() }
-                CountdownScreen(seconds, onNow = { send(Msg.NOW) }, onCancel = ::cancel)
+        var now by remember { mutableLongStateOf(System.currentTimeMillis()) }
+        LaunchedEffect(Unit) {
+            while (true) {
+                delay(1000)
+                now = System.currentTimeMillis()
+                if (route == Route.Sent) autoCall()
             }
-            Screen.SENT -> SentScreen(
-                store,
-                onNow = { send(Msg.NOW) },
-                onFalseAlarm = {
-                    sendSms(this, Msg.FALSE_ALARM)
-                    store.sentAt = 0
-                    store.sendState = SendState.NONE
-                    finishAndRemoveTask()
-                },
-                onCall = { dial(this) },
-                onClose = ::finishAndRemoveTask,
-            )
+        }
+        BackHandler { if (route == Route.Countdown) finishAndRemoveTask() else back() }
+        when (val r = route) {
+            Route.Welcome -> WelcomeScreen(this)
+            Route.Home -> if (Store.unknown != null) UnknownScreen(this) else HomeScreen(this, now)
+            Route.Countdown -> CountdownScreen(seconds, onNow = { send() }, onCancel = { timer?.cancel(); home() })
+            Route.Sent -> SentScreen(this, now)
+            Route.Code -> CodeScreen(this)
+            Route.Done -> DoneScreen { home(); finishAndRemoveTask() }
+            is Route.Follow -> FollowScreen(this, r.number, now)
+            is Route.Where -> WhereScreen(this, r.number, r.id)
+            Route.People -> PeopleScreen(this)
+            is Route.PersonPage -> PersonScreen(this, r.number)
+            is Route.GroupPage -> GroupScreen(this, r.name)
+            Route.History -> HistoryScreen(this)
+            is Route.HistoryMap -> HistoryMapScreen(this, r.index)
+            Route.Settings -> SettingsScreen(this)
+            Route.MyAlert -> MyAlertScreen(this)
+            Route.Triggers -> TriggersScreen(this)
+            Route.CodeSetup -> CodeSetupScreen(this)
+            Route.Sharing -> SharingScreen(this)
+            Route.Incoming -> IncomingScreen(this)
+            Route.Permissions -> PermissionsScreen(this)
+            Route.Backup -> BackupScreen(this)
         }
     }
 
-    private fun cancel() {
-        timer?.cancel()
-        finishAndRemoveTask()
-    }
-
     companion object {
-        const val NO_COUNTDOWN = "noCountdown"
-        private const val COUNTDOWN = 3
-        private const val SCREEN = "screen"
+        const val WHAT = "what"
+        const val QUIET = "quiet"
+        const val SEND = "send"
+        const val CODE = "code"
+        const val FOLLOW = "follow"
+        const val WHERE = "where"
+        private const val COUNTING = "counting"
         private const val DEADLINE = "deadline"
-        private const val STALE_MS = 10_000L
+
+        fun intent(c: Context, what: String, number: String = ""): Intent =
+            Intent(c, MainActivity::class.java).putExtra(WHAT, what).putExtra("number", number)
     }
 }

@@ -1,0 +1,83 @@
+# Alert: design and decisions
+
+> **No guarantee.** This app may fail or contain errors. Texts can be delayed or lost, and the phone
+> can stop the app. Do not rely on it for your safety. In an emergency, call 112 or your local number.
+> It is provided as is, with no warranty (see [LICENSE](LICENSE)).
+
+This file is kept up to date with every change.
+
+## Goal
+
+A quick way to tell people you trust that you need them, free, with no account and no server, so
+anyone can download it or build their own copy.
+
+## Decisions
+
+- Native Android (Kotlin, Jetpack Compose), min Android 8. A web app cannot send or receive texts
+  on its own, so there is no PWA or iPhone version.
+- Everything goes over ordinary SMS between the phones. The operator may charge for texts.
+- No fixed roles: every phone can send and receive. The alarm shows the name of whoever sent it.
+- Location is shared by text and keeps going until the sender stops it with a code.
+- The map uses OpenStreetMap tiles and needs internet; alerts do not.
+- No Google Play services, navigation or icon libraries.
+- English and Swedish.
+
+## Features
+
+- Send: big button, countdown, "only share location", groups, quick notes, who answered, call.
+- Triggers: opening the app, Samsung side button, lock screen button, widget, quick settings tile,
+  shake, any Bluetooth button that can open an app.
+- Receive: full-screen alarm on the alarm volume (also on silent), live position, "I'm coming" /
+  "Can't come", directions, "ask for update", "where are you?".
+- A warning if updates stop arriving (lost contact).
+- History, backup (without codes), test alarm.
+
+## Cancel codes and forced cancel
+
+- Stopping an alert needs a code (4 to 8 digits).
+- The **help code** is for when someone forces you. The screen looks exactly like a real cancel and
+  an ordinary "I'm OK now." text is sent. A hidden marker in it tells the other phones it was forced.
+  Position updates then continue as data texts, which messaging apps do not show.
+- After a forced cancel the receiving phones send no replies.
+- To end it once safe: Settings, Cancel codes, Change codes, enter your real code.
+- Three wrong codes tell the others someone is trying.
+
+## Message format
+
+`Name: readable text [map link] #AL;kind;id;lat;lon;accuracy;battery;extra`
+
+Kinds and parsing are in
+[Protocol.kt](app/src/main/java/com/neckfors/storealert/Protocol.kt). Data texts use port 18765.
+Position updates are spaced out with more recipients and on low battery, because Android limits an
+app to about 30 texts per 30 minutes.
+
+The code is public, so someone who studies it can learn how a forced cancel is marked. The point is
+that it cannot be seen on the sender's screen.
+
+## Known limitations
+
+- **Data texts have not been verified between real phones.** Operators may drop them. Use
+  "Test hidden texts" on a person's page before trusting the help code.
+- After the help code, the phone may still show Android's location indicator, and with both the lock
+  screen button and shake turned off, a "Ready to alert" notification remains.
+- The "I'm OK now." text is visible in the sender's messaging app.
+- "No answer: call first person" works only while the alert page is open.
+- A freshly installed or force-stopped app receives nothing until it has been opened once.
+- Some phone makers stop background apps; set battery use to unrestricted.
+- The Samsung side button over a locked screen is not confirmed.
+
+## Testing status
+
+Checked on an Android emulator: setup, sending, live position, replies, both cancel codes, incoming
+alarm with the screen off, and forced cancel on the receiving side. Receiving data texts, texting
+between real phones and the hardware triggers are not yet checked.
+
+## Build
+
+Android Studio, or in PowerShell:
+
+```powershell
+$env:JAVA_HOME = "C:\Program Files\Android\Android Studio\jbr"; .\gradlew assembleDebug testDebugUnitTest
+```
+
+APK: `app/build/outputs/apk/debug/app-debug.apk`. `mockup-app.html` shows the intended screens.

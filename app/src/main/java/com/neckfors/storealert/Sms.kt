@@ -5,6 +5,7 @@ import android.app.PendingIntent
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
+import android.net.Uri
 import android.os.Build
 import android.os.VibrationEffect
 import android.os.Vibrator
@@ -12,70 +13,86 @@ import android.provider.Telephony
 import android.telephony.SmsManager
 import android.util.Log
 
-fun sendSms(context: Context, msg: Msg) {
-    val store = Store(context)
-    val alert = msg == Msg.SOON || msg == Msg.NOW
-    if (alert) {
-        store.answeredAt = 0
-        store.sentAt = System.currentTimeMillis()
-        store.sendState = SendState.SENDING
-    }
-    val result = PendingIntent.getBroadcast(
-        context, msg.ordinal,
-        Intent(context, SentReceiver::class.java).putExtra("alert", alert),
+/** Data texts go to this port. They are not shown in the phone's messaging app. */
+const val DATA_PORT: Short = 18765
+
+private const val DELIVERED = "delivered"
+
+/**
+ * Sends one message. With [track] set, the result updates that person's row in the running alert.
+ * [hidden] sends it as a data text.
+ */
+fun transmit(c: Context, number: String, wire: Wire, hidden: Boolean = false, track: Boolean = false) {
+    fun result(delivery: Boolean) = PendingIntent.getBroadcast(
+        c, 0,
+        Intent(c, SentReceiver::class.java)
+            .setData(Uri.parse("sent:${wire.id}/${Uri.encode(number)}/$delivery"))
+            .putExtra("number", number).putExtra("id", wire.id).putExtra(DELIVERED, delivery).putExtra("track", track),
         PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
     )
     try {
-        val manager = if (Build.VERSION.SDK_INT >= 31) context.getSystemService(SmsManager::class.java)
+        val manager = if (Build.VERSION.SDK_INT >= 31) c.getSystemService(SmsManager::class.java)
         else @Suppress("DEPRECATION") SmsManager.getDefault()
-        manager.sendTextMessage(store.number, null, msg.sms, result, null)
+        val body = wire.encode()
+        if (hidden) {
+            manager.sendDataMessage(number, null, DATA_PORT, body.toByteArray(), null, null)
+        } else {
+            val parts = manager.divideMessage(body)
+            val sent = ArrayList(parts.map { result(false) })
+            val delivered = if (track) ArrayList(parts.map { result(true) }) else null
+            manager.sendMultipartTextMessage(number, null, parts, sent, delivered)
+        }
     } catch (e: Exception) {
-        Log.e("StoreAlert", "SMS not sent", e)
-        if (alert) store.sendState = SendState.FAILED
-        Notifications.sendFailed(context)
+        Log.e("Alert", "SMS not sent", e)
+        if (track) mark(c, number, wire.id, TargetState.FAILED)
     }
 }
 
-/** Result of handing the SMS to the mobile network. */
+private fun mark(c: Context, number: String, id: String, state: TargetState) {
+    val session = Store.session?.takeIf { it.id == id } ?: return
+    val target = session.targets.firstOrNull { it.number == number } ?: return
+    // An answer already received is worth more than a late network report.
+    if (target.state >= TargetState.COMING) return
+    if (target.state == TargetState.DELIVERED && state == TargetState.SENT) return
+    target.state = state
+    Store.save()
+    if (state == TargetState.FAILED && !session.forced) Notifications.sendFailed(c, target)
+}
+
+/** Result of handing a text to the mobile network, and the delivery report if the carrier sends one. */
 class SentReceiver : BroadcastReceiver() {
-    override fun onReceive(context: Context, intent: Intent) {
+    override fun onReceive(c: Context, intent: Intent) {
+        if (!intent.getBooleanExtra("track", false)) return
         val ok = resultCode == Activity.RESULT_OK
-        if (intent.getBooleanExtra("alert", false)) {
-            Store(context).sendState = if (ok) SendState.SENT else SendState.FAILED
+        val state = when {
+            intent.getBooleanExtra(DELIVERED, false) -> if (ok) TargetState.DELIVERED else return
+            ok -> TargetState.SENT
+            else -> TargetState.FAILED
         }
-        if (!ok) Notifications.sendFailed(context)
-        buzz(context, if (ok) longArrayOf(0, 120) else longArrayOf(0, 600, 200, 600))
+        mark(c, intent.getStringExtra("number")!!, intent.getStringExtra("id")!!, state)
+        if (!ok && Store.session?.forced == false) buzz(c, longArrayOf(0, 600, 200, 600))
     }
 }
 
 class SmsReceiver : BroadcastReceiver() {
-    override fun onReceive(context: Context, intent: Intent) {
-        if (intent.action != Telephony.Sms.Intents.SMS_RECEIVED_ACTION) return
-        val parts = Telephony.Sms.Intents.getMessagesFromIntent(intent) ?: return
-        val from = parts.firstOrNull()?.originatingAddress ?: return
-        val msg = Msg.parse(parts.joinToString("") { it.messageBody.orEmpty() }) ?: return
-        val store = Store(context)
-        if (!store.configured || !samePhone(from, store.number)) return
-
-        when {
-            store.role == Role.RECEIVER && (msg == Msg.SOON || msg == Msg.NOW) -> {
-                store.lastAlertAt = System.currentTimeMillis()
-                AlarmService.start(context, msg)
+    override fun onReceive(c: Context, intent: Intent) {
+        when (intent.action) {
+            Telephony.Sms.Intents.SMS_RECEIVED_ACTION -> {
+                val parts = Telephony.Sms.Intents.getMessagesFromIntent(intent) ?: return
+                val from = parts.firstOrNull()?.originatingAddress ?: return
+                Wire.parse(parts.joinToString("") { it.messageBody.orEmpty() })?.let { receive(c, from, it) }
             }
-            store.role == Role.RECEIVER && msg == Msg.FALSE_ALARM -> {
-                AlarmService.stop(context)
-                Notifications.falseAlarm(context)
-            }
-            store.role == Role.SENDER && msg == Msg.COMING -> {
-                store.answeredAt = System.currentTimeMillis()
-                Notifications.coming(context)
-                buzz(context, longArrayOf(0, 300, 150, 300))
+            Telephony.Sms.Intents.DATA_SMS_RECEIVED_ACTION -> {
+                val parts = Telephony.Sms.Intents.getMessagesFromIntent(intent) ?: return
+                val from = parts.firstOrNull()?.originatingAddress ?: return
+                val body = parts.flatMap { it.userData?.toList() ?: emptyList() }.toByteArray().decodeToString()
+                Wire.parse(body)?.let { receive(c, from, it) }
             }
         }
     }
 }
 
-fun buzz(context: Context, pattern: LongArray) {
+fun buzz(c: Context, pattern: LongArray) {
     @Suppress("DEPRECATION")
-    context.getSystemService(Vibrator::class.java).vibrate(VibrationEffect.createWaveform(pattern, -1))
+    c.getSystemService(Vibrator::class.java).vibrate(VibrationEffect.createWaveform(pattern, -1))
 }

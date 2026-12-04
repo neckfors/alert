@@ -1,142 +1,179 @@
 package com.neckfors.storealert
 
 import android.Manifest
-import android.annotation.SuppressLint
-import android.app.NotificationManager
-import android.content.Intent
-import android.content.pm.PackageManager
-import android.net.Uri
+import android.app.StatusBarManager
+import android.appwidget.AppWidgetManager
+import android.content.ComponentName
+import android.graphics.drawable.Icon
 import android.os.Build
-import android.os.PowerManager
-import android.provider.Settings
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.unit.dp
+
+private const val PROJECT_URL = "https://github.com/neckfors/store-alert"
+private const val SUPPORT_URL = "https://paypal.me/neckfors"
+
+fun disclaimer() = t(
+    "No guarantee: this app may fail or contain errors. Texts can be delayed or lost, and the phone can stop the app. Do not rely on it for your safety. In an emergency, call 112 or your local number.",
+    "Ingen garanti: appen kan sluta fungera eller innehålla fel. Sms kan bli försenade eller försvinna, och telefonen kan stoppa appen. Lita inte på den för din säkerhet. I nödläge, ring 112.",
+)
 
 @Composable
-fun SetupScreen(store: Store, onDone: () -> Unit) = Page {
-    var role by remember { mutableStateOf(store.role) }
-    var number by remember { mutableStateOf(store.number) }
-
-    Title("Store Alert")
-    Note("Who uses this phone?")
-    Spacer(Modifier.weight(1f))
-    BigButton("I send alerts\n(in the store)", if (role == Role.SENDER) Red else Grey) { role = Role.SENDER }
-    BigButton("I receive alerts", if (role == Role.RECEIVER) Red else Grey) { role = Role.RECEIVER }
-    Spacer(Modifier.weight(1f))
-    OutlinedTextField(
-        number, { number = it }, Modifier.fillMaxWidth(),
-        label = { Text("Other phone's number") },
-        singleLine = true,
-        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone),
-    )
-    if (role != null && number.count(Char::isDigit) >= 3) {
-        BigButton("Save", Green) {
-            store.role = role
-            store.number = number
-            onDone()
-        }
-    } else Note("Pick a role and enter the number.")
+private fun SubPage(a: MainActivity, title: String, content: @Composable () -> Unit) = Page {
+    Title(title)
+    Body { content() }
+    BigButton(t("Done", "Klar")) { GuardService.refresh(a); a.back() }
 }
 
-private class Check(val label: String, val ok: Boolean, val fix: () -> Unit)
-
-@SuppressLint("BatteryLife")
 @Composable
-fun StatusScreen(activity: MainActivity, store: Store, onSettings: () -> Unit, onAlert: () -> Unit) = Page {
-    activity.resumes // re-check after returning from settings
-    Store.version.intValue // "Last alert" changes while this screen is open
-    val receiver = store.role == Role.RECEIVER
-    val ask = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { result ->
-        Store.version.intValue++
-        // Denied without a dialog (or blocked for sideloaded apps): the app's settings page is the way in.
-        if (result.values.any { !it }) activity.openSettings(Settings.ACTION_APPLICATION_DETAILS_SETTINGS)
-    }
-    fun granted(p: String) = activity.checkSelfPermission(p) == PackageManager.PERMISSION_GRANTED
-
-    val notifications = activity.getSystemService(NotificationManager::class.java)
-    val power = activity.getSystemService(PowerManager::class.java)
-    val sms = arrayOf(Manifest.permission.SEND_SMS, Manifest.permission.RECEIVE_SMS)
-    val smsOk = sms.all(::granted)
-    val checks = buildList {
-        add(Check("Send and receive SMS", smsOk) { ask.launch(sms) })
-        add(Check("Notifications", notifications.areNotificationsEnabled()) {
-            if (Build.VERSION.SDK_INT >= 33 && !granted(Manifest.permission.POST_NOTIFICATIONS)) {
-                ask.launch(arrayOf(Manifest.permission.POST_NOTIFICATIONS))
-            } else activity.openSettings(Settings.ACTION_APPLICATION_DETAILS_SETTINGS)
-        })
-        if (receiver && Build.VERSION.SDK_INT >= 34) {
-            add(Check("Show over lock screen", notifications.canUseFullScreenIntent()) {
-                activity.openSettings(Settings.ACTION_MANAGE_APP_USE_FULL_SCREEN_INTENT)
-            })
+fun SettingsScreen(a: MainActivity) = Page {
+    Title(t("Settings", "Inställningar"))
+    Body {
+        Line(t("My alert", "Mitt larm"), Store.prefs.message, "›") { a.go(Route.MyAlert) }
+        Line(t("Quick triggers", "Snabbstart"), value = "›") { a.go(Route.Triggers) }
+        Line(t("Cancel codes", "Avbrytningskoder"), value = "›") { a.go(Route.CodeSetup) }
+        Line(t("Location sharing", "Platsdelning"), value = "›") { a.go(Route.Sharing) }
+        Line(t("Incoming alarm", "Inkommande larm"), value = "›") { a.go(Route.Incoming) }
+        Line(t("Permissions", "Behörigheter"), value = "›") { a.go(Route.Permissions) }
+        var name by remember { mutableStateOf(false) }
+        Line(t("Your name", "Ditt namn"), value = "${Store.prefs.name} ›") { name = true }
+        if (name) Ask(t("Your name", "Ditt namn"), Store.prefs.name) { name = false; if (it != null) Store.prefs.name = it.replace(":", "").take(20) }
+        Choice("Language / Språk", Store.prefs.swedish, listOf(false to "English", true to "Svenska")) {
+            Store.prefs.swedish = it
+            Notifications.channels(a)
+            GuardService.refresh(a)
         }
-        if (receiver) {
-            add(Check("Override Do Not Disturb", notifications.isNotificationPolicyAccessGranted) {
-                activity.startActivity(Intent(Settings.ACTION_NOTIFICATION_POLICY_ACCESS_SETTINGS))
-            })
-        }
-        add(Check("Battery: unrestricted", power.isIgnoringBatteryOptimizations(activity.packageName)) {
-            activity.openSettings(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS)
-        })
+        Line(t("Backup", "Säkerhetskopia"), t("Export or import settings", "Exportera eller importera"), "›") { a.go(Route.Backup) }
+        Section(t("About", "Om"))
+        Line(t("Version ", "Version ") + BuildConfig.VERSION_NAME, t("Check for a new version", "Sök efter ny version"), "›") { openUrl(a, DOWNLOAD_URL) }
+        Line(t("Source code", "Källkod"), value = "›") { openUrl(a, PROJECT_URL) }
+        Line("♥ " + t("Support the author", "Stöd utvecklaren"), value = "›") { openUrl(a, SUPPORT_URL) }
+        Note(disclaimer())
     }
+    Tabs(a)
+}
 
-    Column(
-        Modifier.weight(1f).verticalScroll(rememberScrollState()),
-        verticalArrangement = Arrangement.spacedBy(8.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
+@Composable
+fun MyAlertScreen(a: MainActivity) = SubPage(a, t("My alert", "Mitt larm")) {
+    val p = Store.prefs
+    var editing by remember { mutableStateOf(false) }
+    val askCall = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { if (!it) p.autoCall = 0 }
+    Line(t("Message", "Meddelande"), value = "${p.message} ›") { editing = true }
+    if (editing) Ask(t("Message", "Meddelande"), p.message) { editing = false; if (it != null) p.message = it.take(60) }
+    Choice(
+        t("Send to", "Skicka till"), p.sendTo,
+        listOf("" to t("Everyone who gets my alerts", "Alla som får mina larm")) + Store.groups.map { it.name to it.name },
+    ) { p.sendTo = it }
+    Choice(t("Countdown", "Nedräkning"), p.countdown, listOf(0 to t("None", "Ingen"), 3 to "3 s", 5 to "5 s", 10 to "10 s")) { p.countdown = it }
+    Toggle(t("Share location", "Dela plats"), p.shareLocation) { p.shareLocation = it }
+    Choice(
+        t("No answer: call first person", "Inget svar: ring första personen"), p.autoCall,
+        listOf(0 to t("Off", "Av"), 60 to "60 s", 120 to "2 min"),
+        t("While the alert page is open", "Medan larmsidan är öppen"),
     ) {
-        Title(if (receiver) "Receiving alerts" else "Sending alerts")
-        Note((if (receiver) "From " else "To ") + store.number)
-        checks.forEach { check ->
-            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                Text(check.label, Modifier.weight(1f))
-                TextButton(check.fix, enabled = !check.ok) {
-                    Text(if (check.ok) "OK" else "Fix", color = if (check.ok) Color(0xFF81C784) else Color(0xFFFF8A80))
-                }
-            }
-        }
-        if (!smsOk) {
-            Note("If SMS is blocked: open the app's settings page, tap the three dots, \"Allow restricted settings\", then tap Fix again.")
-        }
-        if (receiver) {
-            Note(if (store.lastAlertAt > 0) "Last alert: ${dayAndClock(store.lastAlertAt)}" else "No alerts yet")
-        } else {
-            Note("Side button: Settings, Advanced features, Side button, Double press, Open app, Store Alert.")
-        }
+        p.autoCall = it
+        if (it > 0 && !a.granted(Manifest.permission.CALL_PHONE)) askCall.launch(Manifest.permission.CALL_PHONE)
     }
-    if (receiver) {
-        BigButton("Test alarm", Red) {
-            store.lastAlertAt = System.currentTimeMillis()
-            AlarmService.start(activity, Msg.NOW)
-            activity.startActivity(Intent(activity, AlarmActivity::class.java))
-        }
-    } else if (smsOk) {
-        BigButton("Send alert", Red, onClick = onAlert)
-    }
-    TextButton(onSettings) { Text("Settings") }
-    Note("Version ${BuildConfig.VERSION_NAME}")
+    Toggle(t("Discreet sending", "Diskret"), p.discreet, t("Dim screen, no vibration", "Mörk skärm, ingen vibration")) { p.discreet = it }
 }
 
-private fun MainActivity.openSettings(action: String) {
-    startActivity(Intent(action, Uri.fromParts("package", packageName, null)))
+@Composable
+fun TriggersScreen(a: MainActivity) = SubPage(a, t("Quick triggers", "Snabbstart")) {
+    val p = Store.prefs
+    Toggle(t("Opening the app starts countdown", "Att öppna appen startar nedräkning"), p.openStarts) { p.openStarts = it }
+    Line(
+        t("Samsung side button", "Samsungs sidoknapp"),
+        t(
+            "Phone settings › Advanced features › Side button › Double press › Open app › Alert. Turn on the switch above.",
+            "Telefonens inställningar › Avancerade funktioner › Sidoknapp › Dubbeltryck › Öppna app › Alert. Slå på reglaget ovan.",
+        ),
+    )
+    Toggle(t("Lock screen button", "Knapp på låsskärmen"), p.lockButton, t("A notification that sends without unlocking", "En avisering som larmar utan upplåsning")) {
+        p.lockButton = it
+        GuardService.refresh(a)
+    }
+    Line(t("Home screen widget", "Widget på hemskärmen"), value = t("Add ›", "Lägg till ›")) {
+        a.getSystemService(AppWidgetManager::class.java).requestPinAppWidget(ComponentName(a, AlertWidget::class.java), null, null)
+    }
+    Line(
+        t("Quick settings tile", "Snabbinställning"),
+        if (Build.VERSION.SDK_INT < 33) t("Add it by editing your quick settings", "Lägg till genom att redigera snabbinställningarna") else "",
+        if (Build.VERSION.SDK_INT >= 33) t("Add ›", "Lägg till ›") else "",
+    ) {
+        if (Build.VERSION.SDK_INT >= 33) {
+            a.getSystemService(StatusBarManager::class.java).requestAddTileService(
+                ComponentName(a, AlertTile::class.java), p.message, Icon.createWithResource(a, R.drawable.ic_bell), a.mainExecutor,
+            ) {}
+        }
+    }
+    Toggle(t("Shake to send", "Skaka för att larma"), p.shake, t("Five hard shakes. Uses some battery.", "Fem hårda skakningar. Drar lite batteri.")) {
+        p.shake = it
+        GuardService.refresh(a)
+    }
+    Line(
+        t("Bluetooth button", "Bluetooth-knapp"),
+        t("Set the button's own app to open Alert, and turn on the first switch.", "Ställ in knappens app på att öppna Alert och slå på första reglaget."),
+    )
+}
+
+@Composable
+fun SharingScreen(a: MainActivity) = SubPage(a, t("Location sharing", "Platsdelning")) {
+    val p = Store.prefs
+    Line(t("Stops", "Slutar"), value = t("Only with my code", "Bara med min kod"))
+    Choice(
+        t("Text an update every", "Sms:a uppdatering var"), p.interval,
+        listOf(2, 4, 5, 10).map { it to "$it min" }, t("Also when standing still", "Även när du står still"),
+    ) { p.interval = it }
+    Choice(t("Remind me", "Påminn mig"), p.remind, listOf(0 to t("Never", "Aldrig"), 15 to "15 min", 30 to "30 min", 60 to "60 min")) { p.remind = it }
+    Toggle(t("Save battery below 15 %", "Spara batteri under 15 %"), p.saveBattery, t("Half as many updates", "Hälften så många uppdateringar")) { p.saveBattery = it }
+    Toggle(t("Send last position before battery dies", "Skicka sista positionen innan batteriet dör"), p.lastGasp) { p.lastGasp = it }
+    Note(
+        t(
+            "Android allows about 30 texts per 30 minutes, so updates get slower with more people. Texts may cost money with your operator.",
+            "Android tillåter cirka 30 sms per 30 minuter, så uppdateringarna går långsammare med fler personer. Sms kan kosta pengar hos din operatör.",
+        ),
+    )
+}
+
+@Composable
+fun IncomingScreen(a: MainActivity) = SubPage(a, t("Incoming alarm", "Inkommande larm")) {
+    val p = Store.prefs
+    SoundRow(t("Alarm sound", "Larmljud"), p.sound) { p.sound = it }
+    Choice(t("Volume", "Volym"), p.volume, listOf(100, 75, 50, 25).map { it to "$it %" }) { p.volume = it }
+    Toggle(t("Gradually louder", "Stigande volym"), p.gradual) { p.gradual = it }
+    Toggle(t("Vibrate", "Vibrera"), p.vibrate) { p.vibrate = it }
+    Toggle(t("Blink the torch", "Blinka med lampan"), p.torch) { p.torch = it }
+    Toggle(t("Read aloud", "Läs upp"), p.speak) { p.speak = it }
+    Choice(t("Stop after", "Sluta efter"), p.ringMinutes, listOf(1, 3, 5, 10).map { it to "$it min" }, t("Rings again after 2 minutes", "Ringer igen efter 2 minuter")) {
+        p.ringMinutes = it
+    }
+    BigButton(t("Test alarm", "Testa larmet"), Red) { AlarmService.test(a) }
+}
+
+@Composable
+fun BackupScreen(a: MainActivity) = SubPage(a, t("Backup", "Säkerhetskopia")) {
+    var result by remember { mutableStateOf("") }
+    val export = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri ->
+        if (uri != null) result = try {
+            a.contentResolver.openOutputStream(uri)!!.use { it.write(Store.backup().toString(2).toByteArray()) }
+            t("Saved", "Sparat")
+        } catch (e: Exception) {
+            t("Could not save", "Kunde inte spara")
+        }
+    }
+    val import = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null) result = try {
+            val text = a.contentResolver.openInputStream(uri)!!.use { it.readBytes().decodeToString() }
+            if (Store.restore(text)) t("Imported", "Importerat") else t("Not a backup file", "Inte en säkerhetskopia")
+        } catch (e: Exception) {
+            t("Could not read", "Kunde inte läsa")
+        }
+    }
+    Line(t("Export", "Exportera"), t("People and settings, not your codes", "Personer och inställningar, inte koderna"), "›") { export.launch("alert-backup.json") }
+    Line(t("Import", "Importera"), t("Replaces people and settings", "Ersätter personer och inställningar"), "›") { import.launch(arrayOf("*/*")) }
+    Note(result)
 }
