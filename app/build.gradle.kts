@@ -16,6 +16,12 @@ android {
         versionCode = 2
         versionName = "2.0"
     }
+    buildTypes {
+        release {
+            // Signed with the builder's own debug key, so anyone can build an installable copy.
+            signingConfig = signingConfigs.getByName("debug")
+        }
+    }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_11
         targetCompatibility = JavaVersion.VERSION_11

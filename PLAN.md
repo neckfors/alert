@@ -80,7 +80,8 @@ between real phones and the hardware triggers are not yet checked.
 Android Studio, or in PowerShell:
 
 ```powershell
-$env:JAVA_HOME = "C:\Program Files\Android\Android Studio\jbr"; .\gradlew assembleDebug testDebugUnitTest
+$env:JAVA_HOME = "C:\Program Files\Android\Android Studio\jbr"; .\gradlew assembleRelease testDebugUnitTest
 ```
 
-APK: `app/build/outputs/apk/debug/app-debug.apk`. `mockup-app.html` shows the intended screens.
+APK: `app/build/outputs/apk/release/app-release.apk`, signed with the builder's debug key, so an
+update only installs over an APK built with the same key. `mockup-app.html` shows the intended screens.
