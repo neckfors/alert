@@ -9,8 +9,6 @@ account and no server. The receiving phone shows the name it has saved for you.
 **Download:** the APK is on the [releases page](https://github.com/neckfors/alert/releases/latest).
 Open it on your Android phone, allow installing from that source, then open Alert once.
 
-If you have the old 1.0 version installed, uninstall it first.
-
 Still being tested. A full guide with screenshots will follow. Design, known limitations and build
 steps are in [PLAN.md](PLAN.md). Licence: [MIT](LICENSE).
 

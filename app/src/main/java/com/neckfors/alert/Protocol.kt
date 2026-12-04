@@ -14,7 +14,7 @@ enum class Kind(val code: String) {
 data class Pos(val lat: Double, val lon: Double, val acc: Int = 0)
 
 /**
- * One message. On the wire: "text [map link] #AL;kind;id;lat;lon;acc;battery;extra", so a
+ * One message. On the wire: "text [map link] #ALERT;kind;id;lat;lon;acc;battery;extra", so a
  * person without the app can still read it. There is no sender name: the phone number tells who.
  */
 data class Wire(
@@ -35,7 +35,7 @@ data class Wire(
     }
 
     companion object {
-        private const val TAG = "#AL;"
+        private const val TAG = "#ALERT;"
         private val LINK = Regex("\\s*https://maps\\.google\\.com/\\?q=\\S+$")
 
         private fun num(d: Double) = String.format(Locale.ROOT, "%.5f", d)

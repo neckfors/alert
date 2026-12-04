@@ -14,14 +14,14 @@ class ProtocolTest {
 
     @Test fun messagesWithoutPositionRoundTrip() {
         val w = Wire(Kind.COMING, "ab12", "I'm coming.")
-        assertEquals("I'm coming. #AL;Y;ab12", w.encode())
+        assertEquals("I'm coming. #ALERT;Y;ab12", w.encode())
         assertEquals(w, Wire.parse(w.encode()))
     }
 
     @Test fun ordinaryTextsAreIgnored() {
         assertNull(Wire.parse("come now"))
-        assertNull(Wire.parse("#AL;?;ab"))
-        assertNull(Wire.parse("#AL;A"))
+        assertNull(Wire.parse("#ALERT;?;ab"))
+        assertNull(Wire.parse("#ALERT;A"))
     }
 
     @Test fun cancelMarkerSeparatesForced() = repeat(200) {
