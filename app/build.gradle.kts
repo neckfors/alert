@@ -4,13 +4,13 @@ plugins {
 }
 
 android {
-    namespace = "com.neckfors.storealert"
+    namespace = "com.neckfors.alert"
     compileSdk {
         version = release(37)
     }
 
     defaultConfig {
-        applicationId = "com.neckfors.storealert"
+        applicationId = "com.neckfors.alert"
         minSdk = 26
         targetSdk = 37
         versionCode = 2

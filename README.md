@@ -6,6 +6,8 @@ account and no server.
 > **No guarantee.** This app may fail or contain errors. Texts can be delayed or lost, and the phone
 > can stop the app. Do not rely on it for your safety. In an emergency, call 112 or your local number.
 
+If you have the old 1.0 version installed, uninstall it first.
+
 Still being tested. A full guide with screenshots will follow. Design, known limitations and build
 steps are in [PLAN.md](PLAN.md). Licence: [MIT](LICENSE).
 

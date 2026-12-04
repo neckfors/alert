@@ -22,5 +22,5 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = "Store Alert"
+rootProject.name = "Alert"
 include(":app")

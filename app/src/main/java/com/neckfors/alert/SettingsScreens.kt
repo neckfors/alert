@@ -1,4 +1,4 @@
-package com.neckfors.storealert
+package com.neckfors.alert
 
 import android.Manifest
 import android.app.StatusBarManager
@@ -14,7 +14,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 
-private const val PROJECT_URL = "https://github.com/neckfors/store-alert"
+private const val PROJECT_URL = "https://github.com/neckfors/alert"
 private const val SUPPORT_URL = "https://paypal.me/neckfors"
 
 fun disclaimer() = t(

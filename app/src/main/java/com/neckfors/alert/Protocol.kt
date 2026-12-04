@@ -1,4 +1,4 @@
-package com.neckfors.storealert
+package com.neckfors.alert
 
 import java.security.MessageDigest
 import java.util.Locale

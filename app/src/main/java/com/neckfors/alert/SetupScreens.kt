@@ -1,4 +1,4 @@
-package com.neckfors.storealert
+package com.neckfors.alert
 
 import android.Manifest
 import android.annotation.SuppressLint

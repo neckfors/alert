@@ -13,6 +13,8 @@ anyone can download it or build their own copy.
 
 ## Decisions
 
+- Name: Alert, package `com.neckfors.alert`. It installs next to 1.0 (another package), so
+  uninstall 1.0.
 - Native Android (Kotlin, Jetpack Compose), min Android 8. A web app cannot send or receive texts
   on its own, so there is no PWA or iPhone version.
 - Everything goes over ordinary SMS between the phones. The operator may charge for texts.
@@ -47,7 +49,7 @@ anyone can download it or build their own copy.
 `Name: readable text [map link] #AL;kind;id;lat;lon;accuracy;battery;extra`
 
 Kinds and parsing are in
-[Protocol.kt](app/src/main/java/com/neckfors/storealert/Protocol.kt). Data texts use port 18765.
+[Protocol.kt](app/src/main/java/com/neckfors/alert/Protocol.kt). Data texts use port 18765.
 Position updates are spaced out with more recipients and on low battery, because Android limits an
 app to about 30 texts per 30 minutes.
 

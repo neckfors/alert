@@ -1,4 +1,4 @@
-package com.neckfors.storealert
+package com.neckfors.alert
 
 import android.annotation.SuppressLint
 import android.app.PendingIntent

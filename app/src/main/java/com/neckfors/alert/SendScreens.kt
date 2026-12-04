@@ -1,4 +1,4 @@
-package com.neckfors.storealert
+package com.neckfors.alert
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable

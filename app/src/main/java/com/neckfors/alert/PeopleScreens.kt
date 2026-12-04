@@ -1,4 +1,4 @@
-package com.neckfors.storealert
+package com.neckfors.alert
 
 import android.app.Activity
 import android.content.Intent
@@ -23,7 +23,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 
-const val DOWNLOAD_URL = "https://github.com/neckfors/store-alert/releases"
+const val DOWNLOAD_URL = "https://github.com/neckfors/alert/releases"
 
 private fun toast(a: MainActivity, text: String) = Toast.makeText(a, text, Toast.LENGTH_SHORT).show()
 
