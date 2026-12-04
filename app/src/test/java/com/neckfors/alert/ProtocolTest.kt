@@ -32,10 +32,9 @@ class ProtocolTest {
 
     @Test fun codes() {
         val real = Codes.hash("1234", "s")
-        val help = Codes.hash("9999", "s")
-        assertEquals(CodeResult.REAL, Codes.check("1234", "s", real, help))
-        assertEquals(CodeResult.HELP, Codes.check("9999", "s", real, help))
-        assertEquals(CodeResult.WRONG, Codes.check("0000", "s", real, help))
+        assertEquals(CodeResult.REAL, Codes.check("1234", "s", real))
+        assertEquals(CodeResult.HELP, Codes.check("9999", "s", real))
+        assertEquals(CodeResult.HELP, Codes.check("12345", "s", real))
     }
 
     @Test fun intervals() {

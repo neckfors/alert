@@ -5,6 +5,7 @@ account and no server. The receiving phone shows the name it has saved for you.
 
 Pick people from your contacts. Once set up, tapping the **Alert** icon sends after 10 seconds unless
 you enter your code (or at once, if you choose that under Quick triggers), and three buzzes confirm it.
+Entering any other code looks like a normal cancel but tells the others you need help.
 Use the **Alert settings** icon to open without sending.
 
 > **No guarantee.** This app may fail or contain errors. Texts can be delayed or lost, and the phone

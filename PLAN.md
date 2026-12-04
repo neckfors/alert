@@ -13,7 +13,7 @@ anyone can download it or build their own copy.
 
 ## Decisions
 
-- Name: Alert, version 1.2, package `com.neckfors.alert`.
+- Name: Alert, version 1.3, package `com.neckfors.alert`.
 - Native Android (Kotlin, Jetpack Compose), min Android 8. A web app cannot send or receive texts
   on its own, so there is no PWA or iPhone version.
 - Everything goes over ordinary SMS between the phones. The operator may charge for texts.
@@ -26,12 +26,12 @@ anyone can download it or build their own copy.
   A second icon, "Alert settings", never sends. Opening the app within 10 minutes of receiving an
   alert does not send one back.
 - Only a code stops that countdown: there is no Cancel button, and Back, reopening the app or swiping
-  it away do not stop it. Your own code sends nothing. The help code shows the same "Cancelled.
+  it away do not stop it. Your own code sends nothing. Any other code shows the same "Cancelled.
   Nothing was sent." screen, but tells the others by hidden data text that you were forced and keeps
   sending your location. Nothing visible is texted, as a real stop texts nothing.
 - Countdowns from the big button, widget, tile, shake and lock screen button keep a plain Cancel.
 - Three buzzes tell the sender that the first text has left the phone (not in discreet mode, and
-  never after the help code).
+  never after a help call).
 - Location is shared by text and keeps going until the sender stops it with a code.
 - The map uses OpenStreetMap tiles and needs internet; alerts do not.
 - No Google Play services, navigation or icon libraries.
@@ -45,17 +45,19 @@ anyone can download it or build their own copy.
 - Receive: full-screen alarm on the alarm volume (also on silent), live position, "I'm coming" /
   "Can't come", directions, "ask for update", "where are you?".
 - A warning if updates stop arriving (lost contact).
-- History, backup (without codes), test alarm.
+- History, backup (without the code), test alarm.
 
-## Cancel codes and forced cancel
+## Cancel code and forced cancel
 
-- Stopping an alert needs a code (4 to 8 digits).
-- The **help code** is for when someone forces you. The screen looks exactly like a real cancel and
-  an ordinary "I'm OK now." text is sent. A hidden marker in it tells the other phones it was forced.
-  Position updates then continue as data texts, which messaging apps do not show.
+- Stopping an alert needs a code (4 to 8 digits). Each user sets one.
+- **Any other code is a call for help**, for when someone forces you: nothing separate to remember,
+  and nobody can try codes without the others hearing. The screen looks exactly like a real cancel
+  and an ordinary "I'm OK now." text is sent. A hidden marker in it tells the other phones it was
+  forced. Position updates then continue as data texts, which messaging apps do not show.
+- There is no "wrong code" message anywhere. Under "Change code" another code seems to be accepted
+  but changes nothing.
 - After a forced cancel the receiving phones send no replies.
-- To end it once safe: Settings, Cancel codes, Change codes, enter your real code.
-- Three wrong codes tell the others someone is trying.
+- To end it once safe: Settings, Cancel code, Change code, enter your real code.
 
 ## Message format
 
@@ -72,11 +74,12 @@ that it cannot be seen on the sender's screen.
 ## Known limitations
 
 - **Data texts have not been verified between real phones.** Operators may drop them. Use
-  "Test hidden texts" on a person's page before trusting the help code.
-- After the help code, the phone may still show Android's location indicator, and with both the lock
+  "Test hidden texts" on a person's page before trusting the help call.
+- A mistyped code calls for help, and the screen does not say so. Delete with ⌫ before pressing OK.
+- After a help call, the phone may still show Android's location indicator, and with both the lock
   screen button and shake turned off, a "Ready to alert" notification remains.
 - The "I'm OK now." text is visible in the sender's messaging app.
-- The help code during the countdown reaches the others only by data text. If the operator drops
+- A help call during the countdown reaches the others only by data text. If the operator drops
   those, nobody hears anything.
 - Force stop, or turning the phone off, ends a countdown.
 - "No answer: call first person" works only while the alert page is open.
@@ -87,9 +90,9 @@ that it cannot be seen on the sender's screen.
 
 ## Testing status
 
-Checked on an Android emulator: setup, sending, live position, replies, both cancel codes, incoming
+Checked on an Android emulator: setup, sending, live position, replies, cancelling with the right and another code, incoming
 alarm with the screen off, forced cancel on the receiving side, adding from contacts with a photo,
-sending on opening (after the countdown and at once), stopping the countdown with either code, that
+sending on opening (after the countdown and at once), stopping the countdown with either kind of code, that
 Back, reopening and swiping away do not stop it, the quiet settings icon and the three buzzes (as
 logged by Android). Receiving data texts, texting
 between real phones and the hardware triggers are not yet checked.

@@ -35,7 +35,7 @@ fun SettingsScreen(a: MainActivity) = Page {
     Body {
         Line(t("My alert", "Mitt larm"), Store.prefs.message, "›") { a.go(Route.MyAlert) }
         Line(t("Quick triggers", "Snabbstart"), value = "›") { a.go(Route.Triggers) }
-        Line(t("Cancel codes", "Avbrytningskoder"), value = "›") { a.go(Route.CodeSetup) }
+        Line(t("Cancel code", "Avbrytningskod"), value = "›") { a.go(Route.CodeSetup) }
         Line(t("Location sharing", "Platsdelning"), value = "›") { a.go(Route.Sharing) }
         Line(t("Incoming alarm", "Inkommande larm"), value = "›") { a.go(Route.Incoming) }
         Line(t("Permissions", "Behörigheter"), value = "›") { a.go(Route.Permissions) }
@@ -178,7 +178,7 @@ fun BackupScreen(a: MainActivity) = SubPage(a, t("Backup", "Säkerhetskopia")) {
             t("Could not read", "Kunde inte läsa")
         }
     }
-    Line(t("Export", "Exportera"), t("People and settings, not your codes", "Personer och inställningar, inte koderna"), "›") { export.launch("alert-backup.json") }
+    Line(t("Export", "Exportera"), t("People and settings, not your code", "Personer och inställningar, inte koden"), "›") { export.launch("alert-backup.json") }
     Line(t("Import", "Importera"), t("Replaces people and settings", "Ersätter personer och inställningar"), "›") { import.launch(arrayOf("*/*")) }
     Note(result)
 }

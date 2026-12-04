@@ -61,19 +61,17 @@ object Outgoing {
 
     /** Checks a typed code and acts on it. The screen treats REAL and HELP exactly alike. */
     fun code(c: Context, code: String): CodeResult {
-        val result = Codes.check(code, Store.salt, Store.realCode, Store.helpCode)
+        val result = Codes.check(code, Store.salt, Store.realCode)
         when (result) {
             CodeResult.REAL -> cancel(c)
             CodeResult.HELP -> force(c)
-            CodeResult.WRONG -> wrong(c)
         }
         return result
     }
 
     /** A code typed before anything was sent. As with [code], the screen treats REAL and HELP alike. */
     fun stopCountdown(c: Context, code: String): CodeResult {
-        val result = Codes.check(code, Store.salt, Store.realCode, Store.helpCode)
-        if (result == CodeResult.WRONG) return result
+        val result = Codes.check(code, Store.salt, Store.realCode)
         Countdown.stop()
         Store.log(t("You stopped an alert before it was sent", "Du stoppade ett larm innan det skickades"), t("With code", "Med kod"))
         if (result == CodeResult.HELP) forceUnsent(c)
@@ -133,14 +131,4 @@ object Outgoing {
     }
 
     private fun logCancel() = Store.log(t("You cancelled the alert", "Du avbröt larmet"), t("With code", "Med kod"))
-
-    private fun wrong(c: Context) {
-        val s = Store.session ?: return
-        s.wrong++
-        Store.save()
-        if (s.wrong == 3 && Store.prefs.warnWrong) {
-            val wire = Wire(Kind.WRONG_CODE, s.id, t("Wrong code entered 3 times.", "Fel kod angiven 3 gånger."))
-            s.targets.filter { it.hasApp }.forEach { transmit(c, it.number, wire, hidden = true) }
-        }
-    }
 }

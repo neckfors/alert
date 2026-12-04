@@ -107,7 +107,7 @@ fun WelcomeScreen(a: MainActivity) = Page {
         )
         Note(disclaimer(), Waiting)
         Line(
-            t("Cancel codes", "Avbrytningskoder"), t("Needed before you can send", "Krävs innan du kan larma"),
+            t("Cancel code", "Avbrytningskod"), t("Needed before you can send", "Krävs innan du kan larma"),
             if (Store.hasCodes) "OK" else t("Set", "Välj"), valueColor = if (Store.hasCodes) Good else Bad,
         ) { a.go(Route.CodeSetup) }
         Line(
@@ -117,7 +117,7 @@ fun WelcomeScreen(a: MainActivity) = Page {
     }
     Spacer(Modifier)
     if (Store.ready) BigButton(t("Start", "Börja"), Green) { GuardService.refresh(a); a.home() }
-    else Note(t("Set codes and add one person.", "Välj koder och lägg till en person."))
+    else Note(t("Set your code and add one person.", "Välj din kod och lägg till en person."))
 }
 
 @Composable
@@ -129,23 +129,20 @@ fun CodeSetupScreen(a: MainActivity) = Page {
     var practice by remember { mutableStateOf(false) }
     var pretend by remember { mutableStateOf(false) }
 
-    Title(t("Cancel codes", "Avbrytningskoder"))
+    Title(t("Cancel code", "Avbrytningskod"))
     if (step == -1) {
-        // Both set.
+        // Already set.
         Body {
-            Toggle(t("3 wrong codes", "3 fel koder"), Store.prefs.warnWrong, t("Others are told someone is trying", "De andra får veta att någon försöker")) {
-                Store.prefs.warnWrong = it
-            }
             val locked = Outgoing.visible != null
             Line(
-                t("Change codes", "Byt koder"),
+                t("Change code", "Byt kod"),
                 if (locked) t("Locked while an alert is active", "Låst medan ett larm är aktivt") else t("Needs your current code", "Kräver din nuvarande kod"), "›",
             ) { if (!locked) step = 0 }
-            Line(t("Practise", "Öva"), t("Try both codes, sends nothing", "Prova båda, inget skickas"), "›") { practice = true; step = 3 }
+            Line(t("Practise", "Öva"), t("Try codes, sends nothing", "Prova koder, inget skickas"), "›") { practice = true; step = 3 }
             Note(
                 t(
-                    "Use the help code if someone forces you. Everything looks like a normal cancel, but the others are told you're in danger and your location keeps being sent. Once safe, enter your own code under Change codes to tell them.",
-                    "Använd hjälpkoden om någon tvingar dig. Allt ser ut som en vanlig avbrytning, men de andra får veta att du är i fara och din plats fortsätter skickas. När du är i säkerhet, ange din egen kod under Byt koder för att meddela dem.",
+                    "Any other code than yours calls for help. If someone forces you, enter a wrong one: everything looks like a normal cancel, but the others are told you're in danger and your location keeps being sent. Mistyping does the same. Once safe, enter your own code under Change code to tell them.",
+                    "Alla andra koder än din är ett rop på hjälp. Om någon tvingar dig, slå en felaktig: allt ser ut som en vanlig avbrytning, men de andra får veta att du är i fara och din plats fortsätter skickas. Felslag gör samma sak. När du är i säkerhet, ange din egen kod under Byt kod för att meddela dem.",
                 ),
             )
         }
@@ -155,9 +152,9 @@ fun CodeSetupScreen(a: MainActivity) = Page {
     Note(
         when (step) {
             0 -> t("Enter your current code", "Ange din nuvarande kod")
-            1 -> t("Your code: really cancels (4–8 digits)", "Din kod: avbryter på riktigt (4–8 siffror)")
-            2 -> t("Help code: pretends to cancel (must differ)", "Hjälpkod: låtsas avbryta (måste skilja sig)")
-            else -> t("Practise: type either code", "Öva: skriv någon av koderna")
+            1 -> t("Your code: the only one that cancels (4–8 digits)", "Din kod: den enda som avbryter (4–8 siffror)")
+            2 -> t("Enter it again", "Ange den igen")
+            else -> t("Practise: type a code", "Öva: skriv en kod")
         },
     )
     if (error.isNotEmpty()) Note(error, Waiting)
@@ -167,30 +164,29 @@ fun CodeSetupScreen(a: MainActivity) = Page {
         if (code.length < 4) {
             error = t("At least 4 digits", "Minst 4 siffror")
         } else when (step) {
-            // The help code is accepted too, so it cannot be told apart, but then nothing is changed.
-            0 -> when (Codes.check(code, Store.salt, Store.realCode, Store.helpCode)) {
-                CodeResult.REAL -> {
-                    // This is also how a forced cancel is ended once safe.
-                    if (Store.session?.forced == true) Outgoing.code(a, code)
-                    pretend = false
-                    step = 1
-                }
-                CodeResult.HELP -> { pretend = true; step = 1 }
-                CodeResult.WRONG -> error = t("Wrong code", "Fel kod")
+            // Any code is accepted, so a forced user cannot be found out, but only the real one changes anything.
+            0 -> {
+                pretend = Codes.check(code, Store.salt, Store.realCode) != CodeResult.REAL
+                // This is also how a forced cancel is ended once safe.
+                if (!pretend && Store.session?.forced == true) Outgoing.code(a, code)
+                step = 1
             }
             1 -> { first = code; step = 2 }
-            2 -> if (code == first) error = t("The codes must differ", "Koderna måste vara olika") else {
+            2 -> if (code != first) {
+                error = t("They don't match, start again", "De stämmer inte, börja om")
+                step = 1
+            } else {
                 if (!pretend) {
                     Store.realCode = Codes.hash(first, Store.salt)
-                    Store.helpCode = Codes.hash(code, Store.salt)
                     Store.save()
                 }
                 step = -1
             }
-            else -> error = when (Codes.check(code, Store.salt, Store.realCode, Store.helpCode)) {
-                CodeResult.REAL -> t("That is your code: it cancels", "Det är din kod: den avbryter")
-                CodeResult.HELP -> t("That is the help code: others would be warned", "Det är hjälpkoden: de andra skulle varnas")
-                CodeResult.WRONG -> t("Wrong code", "Fel kod")
+            // While a forced cancel is going on, practising must not tell which code was real.
+            else -> error = if (Store.session?.forced == true || Codes.check(code, Store.salt, Store.realCode) == CodeResult.REAL) {
+                t("That is your code: it cancels", "Det är din kod: den avbryter")
+            } else {
+                t("Not your code: others would be warned", "Inte din kod: de andra skulle varnas")
             }
         }
         code = ""

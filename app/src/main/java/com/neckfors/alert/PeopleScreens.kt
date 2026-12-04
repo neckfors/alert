@@ -170,7 +170,7 @@ fun PersonScreen(a: MainActivity, number: String) = Page {
         }
         Line(
             t("Test hidden texts", "Testa dolda sms"),
-            t("Needed for the help code. A notice appears when the answer arrives.", "Behövs för hjälpkoden. En notis visas när svaret kommer."),
+            t("Needed to call for help with a wrong code. A notice appears when the answer arrives.", "Behövs för att larma med fel kod. En notis visas när svaret kommer."),
         ) {
             transmit(a, p.number, Wire(Kind.HIDDEN_PING, newId(), "ping"), hidden = true)
             toast(a, t("Sent", "Skickat"))

@@ -65,7 +65,6 @@ class Target(val number: String, val name: String, val hasApp: Boolean) {
 class Session(val id: String, val alert: Boolean, val startedAt: Long, val text: String) {
     var share = true
     var forced = false
-    var wrong = 0
     var lastSent = 0L
     var lastReminder = startedAt
     var lastGasp = false
@@ -73,7 +72,7 @@ class Session(val id: String, val alert: Boolean, val startedAt: Long, val text:
     val targets = mutableListOf<Target>()
 
     fun json(): JSONObject = JSONObject().put("id", id).put("alert", alert).put("startedAt", startedAt).put("text", text)
-        .put("share", share).put("forced", forced).put("wrong", wrong).put("lastSent", lastSent)
+        .put("share", share).put("forced", forced).put("lastSent", lastSent)
         .put("lastReminder", lastReminder).put("lastGasp", lastGasp).put("autoCalled", autoCalled)
         .put("targets", JSONArray(targets.map { it.json() }))
 
@@ -81,7 +80,6 @@ class Session(val id: String, val alert: Boolean, val startedAt: Long, val text:
         fun of(o: JSONObject) = Session(o.getString("id"), o.getBoolean("alert"), o.getLong("startedAt"), o.getString("text")).apply {
             share = o.optBoolean("share", true)
             forced = o.optBoolean("forced")
-            wrong = o.optInt("wrong")
             lastSent = o.optLong("lastSent")
             lastReminder = o.optLong("lastReminder")
             lastGasp = o.optBoolean("lastGasp")
@@ -175,7 +173,6 @@ class Prefs(val o: JSONObject) {
     var torch: Boolean get() = o.optBoolean("torch", true); set(v) = set("torch", v)
     var speak: Boolean get() = o.optBoolean("speak"); set(v) = set("speak", v)
     var ringMinutes: Int get() = o.optInt("ringMinutes", 5); set(v) = set("ringMinutes", v)
-    var warnWrong: Boolean get() = o.optBoolean("warnWrong", true); set(v) = set("warnWrong", v)
 }
 
 /**
@@ -206,10 +203,8 @@ object Store {
     var salt = ""
     var realCode = ""
         get() { version.intValue; return field }
-    var helpCode = ""
-        get() { version.intValue; return field }
 
-    val hasCodes get() = realCode.isNotEmpty() && helpCode.isNotEmpty()
+    val hasCodes get() = realCode.isNotEmpty()
     val ready get() = hasCodes && people.isNotEmpty()
 
     fun init(c: Context) {
@@ -218,7 +213,6 @@ object Store {
         read(d)
         salt = d.optString("salt").ifEmpty { newId() + newId() }
         realCode = d.optString("realCode")
-        helpCode = d.optString("helpCode")
         session = d.optJSONObject("session")?.let(Session::of)
         d.optJSONArray("incoming")?.let { a -> incoming.addAll(a.objects().map(Incoming::of)) }
         d.optJSONArray("history")?.let { a -> history.addAll(a.objects().map(Event::of)) }
@@ -243,7 +237,7 @@ object Store {
         d.optJSONArray("blocked")?.let { blocked.clear(); blocked.addAll(it.strings()) }
     }
 
-    /** Settings and people only. Codes are never exported. */
+    /** Settings and people only. The code is never exported. */
     fun backup(): JSONObject = JSONObject().put("prefs", prefs.o)
         .put("people", JSONArray(people.map { it.json() }))
         .put("groups", JSONArray(groups.map { it.json() }))
@@ -260,7 +254,7 @@ object Store {
     }
 
     fun save() {
-        val d = backup().put("salt", salt).put("realCode", realCode).put("helpCode", helpCode)
+        val d = backup().put("salt", salt).put("realCode", realCode)
             .put("incoming", JSONArray(incoming.map { it.json() }))
             .put("history", JSONArray(history.map { it.json() }))
         session?.let { d.put("session", it.json()) }

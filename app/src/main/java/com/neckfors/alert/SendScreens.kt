@@ -58,7 +58,6 @@ fun HomeScreen(a: MainActivity, now: Long) = Page {
 @Composable
 fun CountdownScreen(a: MainActivity, onCancel: () -> Unit) = Page {
     var code by remember { mutableStateOf("") }
-    var wrong by remember { mutableStateOf(false) }
     val locked = Countdown.needsCode
     Title(Store.prefs.message)
     Note(
@@ -69,14 +68,12 @@ fun CountdownScreen(a: MainActivity, onCancel: () -> Unit) = Page {
     Title("${Countdown.seconds.intValue}", if (locked) 56 else 110)
     Spacer(Modifier.weight(1f))
     if (locked) {
-        if (wrong) Note(t("Wrong code", "Fel kod"), Bad) else Note(t("Your code stops it", "Din kod stoppar"))
-        Keypad(code) { edit -> code = edit(code); wrong = false }
+        Note(t("Your code stops it", "Din kod stoppar"))
+        Keypad(code) { edit -> code = edit(code) }
         BigButton(t("Stop", "Stoppa"), Green) {
             if (code.length >= 4) {
-                if (Outgoing.stopCountdown(a, code) == CodeResult.WRONG) {
-                    wrong = true
-                    code = ""
-                } else a.stopped()
+                Outgoing.stopCountdown(a, code)
+                a.stopped()
             }
         }
     }
@@ -171,22 +168,18 @@ fun Keypad(code: String, change: ((String) -> String) -> Unit) {
     }
 }
 
-/** The only way to cancel or stop. Both codes lead to the same next page. */
+/** The only way to cancel or stop. Every code leads to the same next page. */
 @Composable
 fun CodeScreen(a: MainActivity) = Page {
     var code by remember { mutableStateOf("") }
-    var wrong by remember { mutableStateOf(false) }
     Spacer(Modifier.weight(1f))
     Title(t("Enter your code", "Ange din kod"))
-    if (wrong) Note(t("Wrong code", "Fel kod"), Bad)
     Spacer(Modifier.weight(1f))
-    Keypad(code) { edit -> code = edit(code); wrong = false }
+    Keypad(code) { edit -> code = edit(code) }
     BigButton("OK", Green) {
         if (code.length >= 4) {
-            if (Outgoing.code(a, code) == CodeResult.WRONG) {
-                wrong = true
-                code = ""
-            } else a.done()
+            Outgoing.code(a, code)
+            a.done()
         }
     }
     BigButton(t("Back", "Tillbaka"), Color.Transparent) { a.back() }

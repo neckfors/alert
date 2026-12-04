@@ -73,17 +73,15 @@ object CancelMarker {
     }
 }
 
-enum class CodeResult { REAL, HELP, WRONG }
+/** Every code but the user's own counts as a call for help. */
+enum class CodeResult { REAL, HELP }
 
 object Codes {
     fun hash(code: String, salt: String): String =
         MessageDigest.getInstance("SHA-256").digest("$salt:$code".toByteArray()).joinToString("") { "%02x".format(it) }
 
-    fun check(code: String, salt: String, real: String, help: String): CodeResult = when (hash(code, salt)) {
-        real -> CodeResult.REAL
-        help -> CodeResult.HELP
-        else -> CodeResult.WRONG
-    }
+    fun check(code: String, salt: String, real: String): CodeResult =
+        if (hash(code, salt) == real) CodeResult.REAL else CodeResult.HELP
 }
 
 fun newId(random: Random = Random): String = random.nextInt(46656, 1679615).toString(36)
