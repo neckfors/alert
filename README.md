@@ -5,7 +5,8 @@ account and no server. The receiving phone shows the name it has saved for you.
 
 Pick people from your contacts. Once set up, tapping the **Alert** icon sends after 10 seconds unless
 you enter your code (or at once, if you choose that under Quick triggers), and three buzzes confirm it.
-Entering any other code looks like a normal cancel but tells the others you need help.
+Entering any other code looks like a normal cancel but tells the others you need help; enter your own
+code at the next countdown once you are safe. There is only ever one alert at a time.
 Use the **Alert settings** icon to open without sending.
 
 On a locked Samsung phone, a side button double press asks for the unlock code before it opens Alert.
@@ -50,7 +51,7 @@ adb is Google's official tool for installing apps from a computer over a USB cab
 6. In that folder, open PowerShell (Windows) and run, with the file name you downloaded:
 
    ```powershell
-   .\adb install -r Alert-1.4.apk
+   .\adb install -r Alert-1.5.apk
    ```
 
    On macOS or Linux, use `./adb` in a terminal.

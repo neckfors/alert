@@ -26,7 +26,8 @@ anyone can download it or build their own copy.
   A second icon, "Alert settings", never sends. Opening the app within 10 minutes of receiving an
   alert does not send one back.
 - Only a code stops that countdown: there is no Cancel button, and Back, reopening the app or swiping
-  it away do not stop it. Your own code sends nothing. Any other code shows the same "Cancelled.
+  it away do not stop it. Your own code sends nothing, unless
+  something is still running, such as an earlier forced alert: then it ends that. Any other code shows the same "Cancelled.
   Nothing was sent." screen, but tells the others by hidden data text that you were forced and keeps
   sending your location. Nothing visible is texted, as a real stop texts nothing.
 - Countdowns from the big button, widget, tile, shake and lock screen button keep a plain Cancel.
@@ -59,7 +60,11 @@ anyone can download it or build their own copy.
 - After a forced cancel the receiving phones send no replies.
 - The receiving phones only say what happened. They do not tell anyone what to do or not to do, since
   the app cannot know what is right.
-- To end it once safe: Settings, Cancel code, Change code, enter your real code.
+- To end it once safe: enter your real code at the next countdown, or under Settings, Cancel code,
+  Change code.
+- Only one alert at a time. A new send while something is still running (also an invisible forced one)
+  keeps the same id, so the receiver sees one alert and one stop ends all of it. On the receiving side
+  a forced cancel stays until the sender's real code; a new alert only rings again.
 
 ## Message format
 

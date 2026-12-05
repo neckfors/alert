@@ -141,8 +141,8 @@ fun CodeSetupScreen(a: MainActivity) = Page {
             Line(t("Practise", "Öva"), t("Try codes, sends nothing", "Prova koder, inget skickas"), "›") { practice = true; step = 3 }
             Note(
                 t(
-                    "Any other code than yours calls for help. If someone forces you, enter a wrong one: everything looks like a normal cancel, but the others are told you're in danger and your location keeps being sent. Mistyping does the same. Once safe, enter your own code under Change code to tell them.",
-                    "Alla andra koder än din är ett rop på hjälp. Om någon tvingar dig, slå en felaktig: allt ser ut som en vanlig avbrytning, men de andra får veta att du är i fara och din plats fortsätter skickas. Felslag gör samma sak. När du är i säkerhet, ange din egen kod under Byt kod för att meddela dem.",
+                    "Any other code than yours calls for help. If someone forces you, enter a wrong one: everything looks like a normal cancel, but the others are told you're in danger and your location keeps being sent. Mistyping does the same. Once safe, enter your own code at the next countdown or under Change code to tell them.",
+                    "Alla andra koder än din är ett rop på hjälp. Om någon tvingar dig, slå en felaktig: allt ser ut som en vanlig avbrytning, men de andra får veta att du är i fara och din plats fortsätter skickas. Felslag gör samma sak. När du är i säkerhet, ange din egen kod vid nästa nedräkning eller under Byt kod för att meddela dem.",
                 ),
             )
         }

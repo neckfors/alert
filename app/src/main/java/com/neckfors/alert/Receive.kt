@@ -66,9 +66,14 @@ private fun started(c: Context, p: Person, w: Wire) {
     val s = old ?: fresh(p, w.id)
     s.text = w.text
     s.test = w.kind == Kind.TEST
-    if (w.kind == Kind.SHARE) s.state = InState.SHARE
+    if (w.kind == Kind.SHARE && s.state != InState.FORCED) s.state = InState.SHARE
     apply(s, w)
     Watchdog.schedule(c)
+    // Only the sender's own code ends a forced cancel, not anything sent after it.
+    if (old?.state == InState.FORCED) {
+        if (w.kind == Kind.ALERT) ring(c, p, s)
+        return
+    }
     if (old == null) Store.log("${p.name}: ${w.text}", "", w.pos)
     if (w.kind == Kind.SHARE || !p.canAlarm) {
         Notifications.info(c, p.name, w.text, s.number)

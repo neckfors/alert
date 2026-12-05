@@ -10,9 +10,14 @@ object Outgoing {
     fun start(c: Context, alert: Boolean) {
         val to = Store.recipients()
         if (to.isEmpty()) return
+        // Only one at a time: whatever is still running keeps its id, so the others see one alert
+        // and one stop ends all of it.
+        val running = Store.session
+        // Starting to only share location must not take over from a running alert.
+        if (!alert && running?.alert == true && !running.forced) return
         val now = System.currentTimeMillis()
         val text = if (alert) Store.prefs.message else t("I'm sharing my location.", "Jag delar min plats.")
-        val s = Session(newId(), alert, now, text)
+        val s = Session(running?.id ?: newId(), alert, now, text)
         s.share = !alert || Store.prefs.shareLocation
         s.lastSent = now
         s.targets.addAll(to.map { Target(it.number, it.name, it.hasApp) })
@@ -74,7 +79,8 @@ object Outgoing {
         val result = Codes.check(code, Store.salt, Store.realCode)
         Countdown.stop()
         Store.log(t("You stopped an alert before it was sent", "Du stoppade ett larm innan det skickades"), t("With code", "Med kod"))
-        if (result == CodeResult.HELP) forceUnsent(c)
+        // The real code also ends anything still running, such as an earlier forced alert.
+        if (result == CodeResult.HELP) forceUnsent(c) else cancel(c)
         return result
     }
 
@@ -86,7 +92,7 @@ object Outgoing {
         val to = Store.recipients()
         if (to.isEmpty()) return
         val now = System.currentTimeMillis()
-        val s = Session(newId(), true, now, Store.prefs.message)
+        val s = Session(Store.session?.id ?: newId(), true, now, Store.prefs.message)
         s.share = true
         s.forced = true
         s.lastSent = now
@@ -107,6 +113,7 @@ object Outgoing {
         )
         Store.session = null
         if (!s.forced) logCancel()
+        Store.save()
         s.targets.forEach { transmit(c, it.number, wire) }
         Notifications.clearAnswers(c)
         GuardService.refresh(c)
